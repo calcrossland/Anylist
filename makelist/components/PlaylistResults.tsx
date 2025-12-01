@@ -207,9 +207,9 @@ export default function PlaylistResults({
                   </>
                 ) : (
                   <>
-                    Authenticate with
+                    Log in with
                     <Image
-                      src="/spotify-authentication-logo.svg"
+                      src="/spotify-logo-black.svg"
                       alt="Spotify"
                       width={16}
                       height={16}

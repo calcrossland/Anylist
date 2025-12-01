@@ -2,6 +2,25 @@ import SpotifyProvider from 'next-auth/providers/spotify';
 import type { JWT } from 'next-auth/jwt';
 import type { NextAuthOptions } from 'next-auth';
 
+import { logger } from '@/lib/logger';
+
+// Environment variable validation at startup
+const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
+const SPOTIFY_CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
+const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET;
+
+if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
+  throw new Error(
+    'Missing required Spotify credentials. Please set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET environment variables.'
+  );
+}
+
+if (!NEXTAUTH_SECRET) {
+  throw new Error(
+    'Missing NEXTAUTH_SECRET. Please set the NEXTAUTH_SECRET environment variable.'
+  );
+}
+
 const scope = [
   'user-read-private',
   'user-read-email',
@@ -12,8 +31,8 @@ const scope = [
 export const authOptions: NextAuthOptions = {
   providers: [
     SpotifyProvider({
-      clientId: process.env.SPOTIFY_CLIENT_ID || '',
-      clientSecret: process.env.SPOTIFY_CLIENT_SECRET || '',
+      clientId: SPOTIFY_CLIENT_ID,
+      clientSecret: SPOTIFY_CLIENT_SECRET,
       authorization: {
         params: {
           scope,
@@ -26,7 +45,7 @@ export const authOptions: NextAuthOptions = {
       if (account) {
         token.accessToken = account.access_token;
         token.refreshToken = account.refresh_token;
-        token.accessTokenExpires = account.expires_at! * 1000;
+        token.accessTokenExpires = (account.expires_at ?? 0) * 1000;
         token.spotifyId = user?.id || '';
       }
 
@@ -45,28 +64,84 @@ export const authOptions: NextAuthOptions = {
       };
     },
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  // CSRF protection with SameSite=Lax (NOT Strict - Strict breaks OAuth redirects)
+  cookies: {
+    sessionToken: {
+      name:
+        process.env.NODE_ENV === 'production'
+          ? '__Secure-next-auth.session-token'
+          : 'next-auth.session-token',
+      options: {
+        httpOnly: true,
+        sameSite: 'lax', // CRITICAL: Use 'lax' not 'strict' for OAuth compatibility
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+      },
+    },
+    callbackUrl: {
+      name:
+        process.env.NODE_ENV === 'production'
+          ? '__Secure-next-auth.callback-url'
+          : 'next-auth.callback-url',
+      options: {
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+      },
+    },
+    csrfToken: {
+      name:
+        process.env.NODE_ENV === 'production'
+          ? '__Host-next-auth.csrf-token'
+          : 'next-auth.csrf-token',
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+      },
+    },
+  },
+  secret: NEXTAUTH_SECRET,
+  // Session configuration
+  session: {
+    strategy: 'jwt',
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
 };
 
 async function refreshAccessToken(token: JWT): Promise<JWT> {
+  const log = logger.child({ operation: 'refreshToken' });
+
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+
     const response = await fetch('https://accounts.spotify.com/api/token', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'Authorization': `Basic ${Buffer.from(
-          `${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`
+        Authorization: `Basic ${Buffer.from(
+          `${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`
         ).toString('base64')}`,
       },
       body: new URLSearchParams({
         grant_type: 'refresh_token',
         refresh_token: token.refreshToken as string,
       }),
+      signal: controller.signal,
     });
+
+    clearTimeout(timeout);
 
     const refreshed = await response.json();
 
-    if (!response.ok) throw refreshed;
+    if (!response.ok) {
+      log.error('Token refresh failed', refreshed);
+      throw refreshed;
+    }
+
+    log.debug('Token refreshed successfully');
 
     return {
       ...token,
@@ -75,7 +150,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
       refreshToken: refreshed.refresh_token ?? token.refreshToken,
     };
   } catch (error) {
-    console.error('Token refresh error:', error);
+    log.error('Token refresh error', error);
     return { ...token, error: 'RefreshAccessTokenError' };
   }
 }

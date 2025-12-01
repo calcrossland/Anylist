@@ -10,35 +10,84 @@ import LoadingState from '../components/LoadingState';
 import PlaylistResults from '../components/PlaylistResults';
 import URLInput from '../components/URLInput';
 
+// Error response type from API
+interface ApiError {
+  code: string;
+  message: string;
+  guidance: string;
+  retryAfter?: number;
+}
+
+// Parse API error response (outside component to avoid dependency issues)
+function parseApiError(data: { error?: ApiError | string }): { message: string; guidance: string } {
+  if (typeof data.error === 'object' && data.error !== null) {
+    return {
+      message: data.error.message,
+      guidance: data.error.guidance || '',
+    };
+  }
+  return {
+    message: typeof data.error === 'string' ? data.error : 'An error occurred',
+    guidance: '',
+  };
+}
+
 export default function Home() {
   const { data: session } = useSession();
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [errorGuidance, setErrorGuidance] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
-  const [tracks, setTracks] = useState<Array<{
-    position: number;
-    artist: string;
-    title: string;
-    spotifyUri?: string;
-    found?: boolean;
-  }>>([]);
+  const [tracks, setTracks] = useState<
+    Array<{
+      position: number;
+      artist: string;
+      title: string;
+      spotifyUri?: string;
+      found?: boolean;
+    }>
+  >([]);
   const [pageTitle, setPageTitle] = useState('');
+
+  // Clean up state on unmount
+  useEffect(() => {
+    return () => {
+      setTracks([]);
+      setPageTitle('');
+      setUrl('');
+    };
+  }, []);
 
   const handleExtract = useCallback(async () => {
     if (!url.trim()) {
       setError('Please enter a URL');
+      setErrorGuidance('');
       return;
     }
 
     setLoading(true);
     setError('');
+    setErrorGuidance('');
     setTracks([]);
-    setStatusMessage('Spinning up browser...');
+
+    // Detect if it's a YouTube URL for appropriate status messages
+    const isYouTube = url.includes('youtube.com') || url.includes('youtu.be');
+
+    if (isYouTube) {
+      setStatusMessage('Fetching video description and comments...');
+    } else {
+      setStatusMessage('Fetching page content...');
+    }
 
     try {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      setStatusMessage('Detecting track entries...');
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      if (isYouTube) {
+        setStatusMessage('Analyzing video content...');
+      } else {
+        setStatusMessage('Detecting track entries...');
+      }
 
       const extractRes = await fetch('/api/extract-tracklist', {
         method: 'POST',
@@ -49,53 +98,69 @@ export default function Home() {
       const extractData = await extractRes.json();
 
       if (!extractData.success) {
-        throw new Error(extractData.error || 'Failed to extract tracklist');
+        const { message, guidance } = parseApiError(extractData);
+        throw new Error(message + (guidance ? `|${guidance}` : ''));
       }
 
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
       setStatusMessage('Analyzing tracklist structure...');
-      await new Promise(resolve => setTimeout(resolve, 400));
+      await new Promise((resolve) => setTimeout(resolve, 400));
 
       // Store the page title for playlist naming
       setPageTitle(extractData.data.pageTitle || '');
 
       // First, add all tracks without Spotify data
-      const allTracks = extractData.data.tracks.map((track: { position: number; artist: string; title: string }) => ({
-        ...track,
-        spotifyUri: undefined,
-        found: undefined,
-      }));
+      const allTracks = extractData.data.tracks.map(
+        (track: { position: number; artist: string; title: string }) => ({
+          ...track,
+          spotifyUri: undefined,
+          found: undefined,
+        })
+      );
       setTracks(allTracks);
 
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
-      // Then, validate each track on Spotify - update in place to preserve animation
-      for (let i = 0; i < extractData.data.tracks.length; i++) {
-        const track = extractData.data.tracks[i];
-        setStatusMessage(`Querying Spotify for '${track.artist} - ${track.title}'...`);
+      // Validate all tracks on Spotify in parallel for speed
+      setStatusMessage('Validating tracks on Spotify...');
 
-        const searchRes = await fetch('/api/spotify/search-track', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ artist: track.artist, title: track.title }),
-        });
+      const trackValidationPromises = extractData.data.tracks.map(
+        (track: { artist: string; title: string }) =>
+          fetch('/api/spotify/search-track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ artist: track.artist, title: track.title }),
+          }).then((res) => res.json())
+      );
 
-        const searchData = await searchRes.json();
+      const validationResults = await Promise.all(trackValidationPromises);
 
-        // Update the specific track in place rather than replacing the whole array
-        setTracks(prevTracks =>
+      // Apply results with staggered visual animation
+      for (let i = 0; i < validationResults.length; i++) {
+        const searchData = validationResults[i];
+        setTracks((prevTracks) =>
           prevTracks.map((t, idx) =>
             idx === i
-              ? { ...t, spotifyUri: searchData.data?.spotifyUri, found: searchData.data?.found }
+              ? {
+                  ...t,
+                  spotifyUri: searchData.data?.spotifyUri,
+                  found: searchData.data?.found,
+                }
               : t
           )
         );
-        await new Promise(resolve => setTimeout(resolve, 100));
+        // Short delay between visual updates for smooth animation
+        await new Promise((resolve) => setTimeout(resolve, 50));
       }
 
       setStatusMessage('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      const errorMessage =
+        err instanceof Error ? err.message : 'An error occurred';
+      // Parse guidance from error message if present
+      const [message, guidance] = errorMessage.split('|');
+      setError(message);
+      setErrorGuidance(guidance || '');
       setStatusMessage('');
     } finally {
       setLoading(false);
@@ -109,25 +174,22 @@ export default function Home() {
     }
 
     const trackUris = tracks
-      .filter((t): t is typeof t & { spotifyUri: string } => Boolean(t.spotifyUri))
-      .map(t => t.spotifyUri);
+      .filter(
+        (t): t is typeof t & { spotifyUri: string } => Boolean(t.spotifyUri)
+      )
+      .map((t) => t.spotifyUri);
 
     if (trackUris.length === 0) {
       setError('No tracks found on Spotify');
+      setErrorGuidance(
+        'Try a different tracklist source or check if the songs are available on Spotify.'
+      );
       return;
     }
 
-    // Debug: Log tracks being sent
-    console.log('Creating playlist with tracks:', tracks.map(t => ({
-      title: t.title,
-      artist: t.artist,
-      spotifyUri: t.spotifyUri,
-      found: t.found
-    })));
-    console.log('Track URIs being sent:', trackUris);
-
     setLoading(true);
     setError('');
+    setErrorGuidance('');
     setStatusMessage('Creating playlist...');
 
     try {
@@ -165,7 +227,8 @@ export default function Home() {
       const data = await res.json();
 
       if (!data.success) {
-        throw new Error(data.error || 'Failed to create playlist');
+        const { message, guidance } = parseApiError(data);
+        throw new Error(message + (guidance ? `|${guidance}` : ''));
       }
 
       // Auto-open Spotify when playlist is created
@@ -173,7 +236,11 @@ export default function Home() {
 
       setStatusMessage('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      const errorMessage =
+        err instanceof Error ? err.message : 'An error occurred';
+      const [message, guidance] = errorMessage.split('|');
+      setError(message);
+      setErrorGuidance(guidance || '');
       setStatusMessage('');
     } finally {
       setLoading(false);
@@ -211,7 +278,13 @@ export default function Home() {
           onClick={() => window.location.reload()}
           className="text-white font-bold text-2xl flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
         >
-          <Image src="/Makelist-logo.svg" alt="MakeList logo" width={151} height={40} className="h-8 w-auto" />
+          <Image
+            src="/Makelist-logo.svg"
+            alt="MakeList logo"
+            width={151}
+            height={40}
+            className="h-8 w-auto"
+          />
         </button>
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
@@ -230,9 +303,16 @@ export default function Home() {
             <button
               type="button"
               onClick={() => signIn('spotify')}
-              className="bg-[#1ed75f] text-black font-medium text-base px-5 py-2.5 rounded-full hover:bg-[#1bc954] transition-colors"
+              className="bg-[#1ed75f] text-black font-medium text-base px-5 py-2.5 rounded-full hover:bg-[#1bc954] transition-colors flex items-center gap-2"
             >
-              Log in
+              Log in with
+              <Image
+                src="/spotify-logo-black.svg"
+                alt="Spotify"
+                width={20}
+                height={20}
+                className="w-5 h-5"
+              />
             </button>
           )}
         </motion.div>
@@ -247,13 +327,31 @@ export default function Home() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3, duration: 0.6 }}
         >
-          <span className="text-white text-5xl font-normal whitespace-nowrap">Convert</span>
+          <span className="text-white text-5xl font-normal whitespace-nowrap">
+            Convert
+          </span>
           <div className="h-[52px] overflow-visible">
-            <Image src="/any.svg" alt="Any" width={111} height={70} className="h-[70px] w-auto" />
+            <Image
+              src="/any.svg"
+              alt="Any"
+              width={111}
+              height={70}
+              className="h-[70px] w-auto"
+            />
           </div>
-          <span className="text-white text-5xl font-normal whitespace-nowrap">tracklist to</span>
-          <Image src="/spotify-logo.svg" alt="Spotify" width={48} height={48} className="w-12 h-12" />
-          <span className="text-white text-5xl font-normal whitespace-nowrap">playlist</span>
+          <span className="text-white text-5xl font-normal whitespace-nowrap">
+            tracklist to
+          </span>
+          <Image
+            src="/spotify-logo.svg"
+            alt="Spotify"
+            width={48}
+            height={48}
+            className="w-12 h-12"
+          />
+          <span className="text-white text-5xl font-normal whitespace-nowrap">
+            playlist
+          </span>
         </motion.div>
 
         {/* Subtitle */}
@@ -280,6 +378,16 @@ export default function Home() {
             loading={loading}
             error={error}
           />
+          {/* Error guidance display */}
+          {errorGuidance && (
+            <motion.p
+              className="text-white/60 text-sm mt-2 text-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
+              {errorGuidance}
+            </motion.p>
+          )}
         </motion.div>
 
         {/* Loading State */}

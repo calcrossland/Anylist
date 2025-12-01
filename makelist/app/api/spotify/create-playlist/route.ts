@@ -1,7 +1,19 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
+
 import { authOptions } from '@/lib/auth';
+import {
+  checkRateLimit,
+  createRateLimitHeaders,
+} from '@/lib/security/rate-limiter';
+import { logger, generateRequestId } from '@/lib/logger';
+import {
+  createErrorResponse,
+  createRateLimitError,
+  getErrorStatus,
+} from '@/lib/errors';
+import { sanitizePlaylistName, sanitizeString } from '@/lib/utils/sanitize';
 
 export interface CreatePlaylistRequest {
   name: string;
@@ -18,154 +30,221 @@ export interface CreatePlaylistResponse {
     name: string;
     tracksAdded: number;
   };
-  error?: string;
+  error?: {
+    code: string;
+    message: string;
+    guidance: string;
+    retryAfter?: number;
+  };
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
-  try {
-    const session = await getServerSession(authOptions) as { accessToken?: string } | null;
+const ENDPOINT = '/api/spotify/create-playlist';
 
-    if (!session?.accessToken) {
+export async function POST(request: NextRequest): Promise<NextResponse> {
+  const requestId = generateRequestId();
+  const log = logger.child({ requestId, endpoint: ENDPOINT });
+
+  try {
+    // Rate limiting check
+    const rateLimitResult = await checkRateLimit(request, ENDPOINT);
+    if (!rateLimitResult.success) {
+      log.warn('Rate limit exceeded', { retryAfter: rateLimitResult.retryAfter });
       return NextResponse.json<CreatePlaylistResponse>(
-        { success: false, error: 'Spotify authentication required' },
-        { status: 401 }
+        createRateLimitError(rateLimitResult.retryAfter || 60) as CreatePlaylistResponse,
+        {
+          status: 429,
+          headers: createRateLimitHeaders(rateLimitResult),
+        }
       );
     }
 
-    const { name, description, isPublic = true, trackUris }: CreatePlaylistRequest =
-      await request.json();
+    const session = (await getServerSession(authOptions)) as {
+      accessToken?: string;
+    } | null;
 
-    // Debug: Log received URIs
-    console.log('\n📋 CREATE PLAYLIST REQUEST:');
-    console.log(`   Name: ${name}`);
-    console.log(`   Track count: ${trackUris?.length || 0}`);
-    console.log('   Track URIs received:', trackUris);
+    if (!session?.accessToken) {
+      log.debug('No session token');
+      return NextResponse.json<CreatePlaylistResponse>(
+        createErrorResponse('E008') as CreatePlaylistResponse,
+        { status: getErrorStatus('E008') }
+      );
+    }
+
+    const {
+      name,
+      description,
+      isPublic = true,
+      trackUris,
+    }: CreatePlaylistRequest = await request.json();
 
     // Validate inputs
     if (!name?.trim()) {
       return NextResponse.json<CreatePlaylistResponse>(
-        { success: false, error: 'Playlist name is required' },
-        { status: 400 }
+        createErrorResponse('E009') as CreatePlaylistResponse,
+        { status: getErrorStatus('E009') }
       );
     }
 
-    const validUris = trackUris?.filter(uri =>
-      uri?.startsWith('spotify:track:')
-    ) || [];
+    const validUris =
+      trackUris?.filter((uri) => uri?.startsWith('spotify:track:')) || [];
 
-    console.log(`   Valid URIs to add (${validUris.length}):`, validUris);
+    log.debug('Creating playlist', {
+      trackCount: validUris.length,
+      totalProvided: trackUris?.length || 0,
+    });
 
     if (validUris.length === 0) {
       return NextResponse.json<CreatePlaylistResponse>(
-        { success: false, error: 'No valid track URIs provided' },
-        { status: 400 }
+        createErrorResponse('E010') as CreatePlaylistResponse,
+        { status: getErrorStatus('E010') }
       );
     }
 
-    // Get Spotify user ID
-    const userResponse = await fetch('https://api.spotify.com/v1/me', {
-      headers: { Authorization: `Bearer ${session.accessToken}` },
-    });
+    // Sanitize playlist name and description
+    const sanitizedName = sanitizePlaylistName(name);
+    const sanitizedDescription = description
+      ? sanitizeString(description, 300)
+      : `Created on ${new Date().toLocaleDateString()}`;
 
-    if (!userResponse.ok) {
-      if (userResponse.status === 401) {
-        return NextResponse.json<CreatePlaylistResponse>(
-          { success: false, error: 'Spotify token expired. Please sign in again.' },
-          { status: 401 }
-        );
+    // Get Spotify user ID with timeout
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const userResponse = await fetch('https://api.spotify.com/v1/me', {
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeout);
+
+      if (!userResponse.ok) {
+        if (userResponse.status === 401) {
+          log.warn('Spotify token expired');
+          return NextResponse.json<CreatePlaylistResponse>(
+            createErrorResponse('E007') as CreatePlaylistResponse,
+            { status: getErrorStatus('E007') }
+          );
+        }
+        throw new Error('Failed to get user info');
       }
-      throw new Error('Failed to get user info');
-    }
 
-    const { id: userId } = await userResponse.json();
+      const { id: userId } = await userResponse.json();
 
-    // Create playlist
-    const createResponse = await fetch(
-      `https://api.spotify.com/v1/users/${userId}/playlists`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.accessToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          description: description || `Created on ${new Date().toLocaleDateString()}`,
-          public: isPublic,
-        }),
-      }
-    );
+      // Create playlist with timeout
+      const createController = new AbortController();
+      const createTimeout = setTimeout(() => createController.abort(), 15000);
 
-    if (!createResponse.ok) {
-      const error = await createResponse.json();
-      throw new Error(error.error?.message || 'Failed to create playlist');
-    }
-
-    const playlist = await createResponse.json();
-
-    // Add tracks in batches of 100
-    let tracksAdded = 0;
-    const batchSize = 100;
-
-    for (let i = 0; i < validUris.length; i += batchSize) {
-      const batch = validUris.slice(i, i + batchSize);
-
-      const addResponse = await fetch(
-        `https://api.spotify.com/v1/playlists/${playlist.id}/tracks`,
+      const createResponse = await fetch(
+        `https://api.spotify.com/v1/users/${userId}/playlists`,
         {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${session.accessToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ uris: batch }),
+          body: JSON.stringify({
+            name: sanitizedName,
+            description: sanitizedDescription,
+            public: isPublic,
+          }),
+          signal: createController.signal,
         }
       );
 
-      if (!addResponse.ok) {
-        console.error(`Failed to add batch ${i / batchSize + 1}`);
-        if (i === 0) {
-          // Delete empty playlist if first batch fails
-          await fetch(`https://api.spotify.com/v1/playlists/${playlist.id}/followers`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${session.accessToken}` },
-          }).catch(console.error);
-          throw new Error('Failed to add tracks to playlist');
+      clearTimeout(createTimeout);
+
+      if (!createResponse.ok) {
+        const error = await createResponse.json();
+        log.error('Playlist creation failed', error);
+        throw new Error('Failed to create playlist');
+      }
+
+      const playlist = await createResponse.json();
+
+      // Add tracks in batches of 100
+      let tracksAdded = 0;
+      const batchSize = 100;
+
+      for (let i = 0; i < validUris.length; i += batchSize) {
+        const batch = validUris.slice(i, i + batchSize);
+
+        const addController = new AbortController();
+        const addTimeout = setTimeout(() => addController.abort(), 15000);
+
+        try {
+          const addResponse = await fetch(
+            `https://api.spotify.com/v1/playlists/${playlist.id}/tracks`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${session.accessToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ uris: batch }),
+              signal: addController.signal,
+            }
+          );
+
+          clearTimeout(addTimeout);
+
+          if (!addResponse.ok) {
+            log.warn('Failed to add batch', { batchNumber: i / batchSize + 1 });
+            if (i === 0) {
+              // Delete empty playlist if first batch fails
+              await fetch(
+                `https://api.spotify.com/v1/playlists/${playlist.id}/followers`,
+                {
+                  method: 'DELETE',
+                  headers: { Authorization: `Bearer ${session.accessToken}` },
+                }
+              ).catch(() => {
+                // Ignore cleanup errors
+              });
+              throw new Error('Failed to add tracks to playlist');
+            }
+            break;
+          }
+
+          tracksAdded += batch.length;
+
+          // Rate limit protection
+          if (i + batchSize < validUris.length) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+        } catch {
+          clearTimeout(addTimeout);
+          if (i === 0) throw new Error('Failed to add tracks to playlist');
+          break;
         }
-        break;
       }
 
-      tracksAdded += batch.length;
-
-      // Rate limit protection
-      if (i + batchSize < validUris.length) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-    }
-
-    console.log(`\n✅ PLAYLIST CREATED SUCCESSFULLY:`);
-    console.log(`   Playlist ID: ${playlist.id}`);
-    console.log(`   Playlist URL: ${playlist.external_urls.spotify}`);
-    console.log(`   Total tracks added: ${tracksAdded} of ${validUris.length}`);
-
-    return NextResponse.json<CreatePlaylistResponse>({
-      success: true,
-      data: {
+      log.info('Playlist created', {
         playlistId: playlist.id,
-        playlistUrl: playlist.external_urls.spotify,
-        name: playlist.name,
         tracksAdded,
-      },
-    });
+        totalRequested: validUris.length,
+      });
 
+      return NextResponse.json<CreatePlaylistResponse>(
+        {
+          success: true,
+          data: {
+            playlistId: playlist.id,
+            playlistUrl: playlist.external_urls.spotify,
+            name: playlist.name,
+            tracksAdded,
+          },
+        },
+        { headers: createRateLimitHeaders(rateLimitResult) }
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
   } catch (error) {
-    console.error('Playlist creation error:', error);
+    log.error('Playlist creation error', error);
     return NextResponse.json<CreatePlaylistResponse>(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to create playlist',
-      },
-      { status: 500 }
+      createErrorResponse('E005') as CreatePlaylistResponse,
+      { status: getErrorStatus('E005') }
     );
   }
 }

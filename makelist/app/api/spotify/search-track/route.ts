@@ -1,6 +1,17 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import {
+  checkRateLimit,
+  createRateLimitHeaders,
+} from '@/lib/security/rate-limiter';
+import { logger, generateRequestId } from '@/lib/logger';
+import {
+  createErrorResponse,
+  createRateLimitError,
+  getErrorStatus,
+} from '@/lib/errors';
+
 interface SearchResult {
   found: boolean;
   spotifyUri?: string;
@@ -10,35 +21,72 @@ interface SearchResult {
   confidence?: number;
 }
 
+interface ApiResponse {
+  success: boolean;
+  data?: SearchResult;
+  error?: {
+    code: string;
+    message: string;
+    guidance: string;
+    retryAfter?: number;
+  };
+}
+
+const ENDPOINT = '/api/spotify/search-track';
+
 // Get client credentials token (no user auth needed)
 async function getClientToken(): Promise<string> {
-  const response = await fetch('https://accounts.spotify.com/api/token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Authorization': `Basic ${Buffer.from(
-        `${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`
-      ).toString('base64')}`,
-    },
-    body: 'grant_type=client_credentials',
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
 
-  const data = await response.json();
-  return data.access_token;
+  try {
+    const response = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: `Basic ${Buffer.from(
+          `${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`
+        ).toString('base64')}`,
+      },
+      body: 'grant_type=client_credentials',
+      signal: controller.signal,
+    });
+
+    const data = await response.json();
+    return data.access_token;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  try {
-    const { artist, title } = await request.json();
+  const requestId = generateRequestId();
+  const log = logger.child({ requestId, endpoint: ENDPOINT });
 
-    if (!artist || !title) {
-      return NextResponse.json(
-        { success: false, error: 'Artist and title required' },
-        { status: 400 }
+  try {
+    // Rate limiting check
+    const rateLimitResult = await checkRateLimit(request, ENDPOINT);
+    if (!rateLimitResult.success) {
+      log.warn('Rate limit exceeded', { retryAfter: rateLimitResult.retryAfter });
+      return NextResponse.json<ApiResponse>(
+        createRateLimitError(rateLimitResult.retryAfter || 60) as ApiResponse,
+        {
+          status: 429,
+          headers: createRateLimitHeaders(rateLimitResult),
+        }
       );
     }
 
-    console.log(`🔍 Searching for: "${title}" by "${artist}"`);
+    const { artist, title } = await request.json();
+
+    if (!artist || !title) {
+      return NextResponse.json<ApiResponse>(
+        createErrorResponse('E009') as ApiResponse,
+        { status: getErrorStatus('E009') }
+      );
+    }
+
+    log.debug('Searching track', { artist, title });
 
     const token = await getClientToken();
 
@@ -56,58 +104,85 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       external_urls: { spotify: string };
     }
 
-    let bestMatch: { track: SpotifyTrack; confidence: number; query: string } | null = null;
+    let bestMatch: {
+      track: SpotifyTrack;
+      confidence: number;
+      query: string;
+    } | null = null;
 
     for (const query of queries) {
-      const searchResponse = await fetch(
-        `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=track&limit=10`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
 
-      if (!searchResponse.ok) continue;
+      try {
+        const searchResponse = await fetch(
+          `https://api.spotify.com/v1/search?q=${encodeURIComponent(query)}&type=track&limit=10`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+          }
+        );
 
-      const data = await searchResponse.json();
-      const tracks = data.tracks?.items || [];
+        clearTimeout(timeout);
 
-      // Evaluate all tracks from this query
-      for (const track of tracks) {
-        const trackArtists = track.artists.map((a: { name: string }) => a.name).join(', ');
+        if (!searchResponse.ok) continue;
 
-        // Calculate confidence score
-        const artistLower = artist.toLowerCase().trim();
-        const titleLower = title.toLowerCase().trim();
-        const trackArtistLower = trackArtists.toLowerCase();
-        const trackTitleLower = track.name.toLowerCase();
+        const data = await searchResponse.json();
+        const tracks = data.tracks?.items || [];
 
-        // More sophisticated matching
-        const artistExactMatch = trackArtistLower === artistLower;
-        const artistContainsMatch = trackArtistLower.includes(artistLower) || artistLower.includes(trackArtistLower);
-        const titleExactMatch = trackTitleLower === titleLower;
-        const titleContainsMatch = trackTitleLower.includes(titleLower) || titleLower.includes(trackTitleLower);
+        // Evaluate all tracks from this query
+        for (const track of tracks) {
+          const trackArtists = track.artists
+            .map((a: { name: string }) => a.name)
+            .join(', ');
 
-        let confidence = 0;
-        if (artistExactMatch) confidence += 0.5;
-        else if (artistContainsMatch) confidence += 0.3;
+          // Calculate confidence score
+          const artistLower = artist.toLowerCase().trim();
+          const titleLower = title.toLowerCase().trim();
+          const trackArtistLower = trackArtists.toLowerCase();
+          const trackTitleLower = track.name.toLowerCase();
 
-        if (titleExactMatch) confidence += 0.5;
-        else if (titleContainsMatch) confidence += 0.3;
+          // More sophisticated matching
+          const artistExactMatch = trackArtistLower === artistLower;
+          const artistContainsMatch =
+            trackArtistLower.includes(artistLower) ||
+            artistLower.includes(trackArtistLower);
+          const titleExactMatch = trackTitleLower === titleLower;
+          const titleContainsMatch =
+            trackTitleLower.includes(titleLower) ||
+            titleLower.includes(trackTitleLower);
 
-        // Only consider matches with reasonable confidence
-        if (confidence >= 0.5) {
-          if (!bestMatch || confidence > bestMatch.confidence) {
-            bestMatch = { track, confidence, query };
+          let confidence = 0;
+          if (artistExactMatch) confidence += 0.5;
+          else if (artistContainsMatch) confidence += 0.3;
+
+          if (titleExactMatch) confidence += 0.5;
+          else if (titleContainsMatch) confidence += 0.3;
+
+          // Only consider matches with reasonable confidence
+          if (confidence >= 0.5) {
+            if (!bestMatch || confidence > bestMatch.confidence) {
+              bestMatch = { track, confidence, query };
+            }
           }
         }
+      } catch {
+        clearTimeout(timeout);
+        // Continue to next query on timeout/error
       }
     }
 
     if (bestMatch) {
       const track = bestMatch.track;
-      const trackArtists = track.artists.map((a: { name: string }) => a.name).join(', ');
+      const trackArtists = track.artists
+        .map((a: { name: string }) => a.name)
+        .join(', ');
 
-      console.log(`✅ Found: "${track.name}" by "${trackArtists}" (confidence: ${bestMatch.confidence.toFixed(2)}, URI: ${track.uri})`);
+      log.debug('Track found', {
+        spotifyName: track.name,
+        spotifyArtist: trackArtists,
+        confidence: bestMatch.confidence,
+      });
 
       const result: SearchResult = {
         found: true,
@@ -118,21 +193,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         confidence: bestMatch.confidence,
       };
 
-      return NextResponse.json({ success: true, data: result });
+      return NextResponse.json<ApiResponse>(
+        { success: true, data: result },
+        { headers: createRateLimitHeaders(rateLimitResult) }
+      );
     }
 
-    console.log(`❌ Not found: "${title}" by "${artist}"`);
+    log.debug('Track not found', { artist, title });
 
-    return NextResponse.json({
-      success: true,
-      data: { found: false } as SearchResult,
-    });
-
+    return NextResponse.json<ApiResponse>(
+      {
+        success: true,
+        data: { found: false } as SearchResult,
+      },
+      { headers: createRateLimitHeaders(rateLimitResult) }
+    );
   } catch (error) {
-    console.error('Track search error:', error);
-    return NextResponse.json(
-      { success: false, error: 'Search failed' },
-      { status: 500 }
+    log.error('Track search failed', error);
+    return NextResponse.json<ApiResponse>(
+      createErrorResponse('E004') as ApiResponse,
+      { status: getErrorStatus('E004') }
     );
   }
 }
