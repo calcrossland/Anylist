@@ -4,21 +4,24 @@ import type { NextAuthOptions } from 'next-auth';
 
 import { logger } from '@/lib/logger';
 
-// Environment variable validation at startup
-const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
-const SPOTIFY_CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
-const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET;
+// Environment variables - validated at runtime, not build time
+// During Vercel builds, env vars may not be available, so we use fallbacks
+const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID ?? '';
+const SPOTIFY_CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET ?? '';
+const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET ?? '';
 
-if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
-  throw new Error(
-    'Missing required Spotify credentials. Please set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET environment variables.'
-  );
-}
-
-if (!NEXTAUTH_SECRET) {
-  throw new Error(
-    'Missing NEXTAUTH_SECRET. Please set the NEXTAUTH_SECRET environment variable.'
-  );
+// Runtime validation helper - only validates when actually needed
+function validateCredentials() {
+  if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET) {
+    throw new Error(
+      'Missing required Spotify credentials. Please set SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET environment variables.'
+    );
+  }
+  if (!NEXTAUTH_SECRET) {
+    throw new Error(
+      'Missing NEXTAUTH_SECRET. Please set the NEXTAUTH_SECRET environment variable.'
+    );
+  }
 }
 
 const scope = [
@@ -114,6 +117,9 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
   const log = logger.child({ operation: 'refreshToken' });
 
   try {
+    // Validate credentials at runtime when actually needed
+    validateCredentials();
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
 
