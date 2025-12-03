@@ -1,0 +1,336 @@
+# makelist.co
+
+> makelist.co instantly converts any website tracklist into a Spotify playlist using AI. Paste a URL containing a list of songs, and get a playable Spotify playlist in seconds.
+
+makelist.co is a free web tool that eliminates the manual work of creating Spotify playlists from online tracklists. It works with any website - radio show archives, DJ mix tracklists, festival lineups, "best of" articles, or blog posts.
+
+---
+
+## How it works
+Source: https://makelist.co/how-it-works
+
+### Step 1: Find a tracklist
+
+Find any webpage that contains a list of songs. This could be an NTS Radio show page, a Mixcloud mix description, a music blog post, a festival lineup, or any other page with track information.
+
+### Step 2: Copy the URL
+
+Copy the full URL from your browser's address bar. For example: `https://www.nts.live/shows/your-favourite-show/episodes/your-favourite-episode`
+
+### Step 3: Paste into makelist.co
+
+Go to makelist.co and paste the URL into the input field. Click "Extract tracklist" to begin the process.
+
+### Step 4: Review the extracted tracks
+
+makelist.co uses AI to read the page and extract track information. You'll see a list of the tracks found, along with how confident the system is about each Spotify match.
+
+### Step 5: Connect to Spotify
+
+Click "Create playlist" and sign in with your Spotify account. You only need to do this once per session.
+
+### Step 6: Enjoy your playlist
+
+Your new playlist will be created in your Spotify account. The Spotify app will open with your playlist ready to play.
+
+### What happens behind the scenes
+
+1. **Page fetching**: makelist.co downloads the webpage content
+2. **AI extraction**: An AI model reads the page and identifies track names and artists
+3. **Spotify matching**: Each track is searched on Spotify to find the best match
+4. **Playlist creation**: Matched tracks are added to a new playlist in your account
+
+### Tips for best results
+
+- Use pages with clearly formatted tracklists
+- Pages with "Artist - Track" or "Track by Artist" formats work best
+- If some tracks aren't found, they may not be available on Spotify or have different names
+
+---
+
+## Supported sites
+Source: https://makelist.co/supported-sites
+
+makelist.co works with any website that contains a tracklist. Here are some sources that work particularly well.
+
+### Community radio
+
+**NTS Radio** - The inspiration for makelist.co. NTS shows include detailed tracklists that convert beautifully to Spotify playlists. Perfect for discovering new music from your favourite resident DJs.
+
+**Rinse FM** - London's legendary pirate-turned-legal station. Show pages include tracklists that work well with makelist.co.
+
+**The Lot Radio** - Brooklyn-based community station with excellent tracklist archives.
+
+**Worldwide FM** - Gilles Peterson's station with detailed show tracklists.
+
+**BBC Radio 6 Music** - Show pages often include tracklists, though formatting varies.
+
+### DJ mix platforms
+
+**Mixcloud** - Mix descriptions often contain tracklists. Quality varies by uploader, but many DJs include full track listings.
+
+**SoundCloud** - Track descriptions sometimes include tracklists. Works well when the uploader has listed the tracks.
+
+**YouTube** - Video descriptions for DJ sets often include timestamped tracklists.
+
+### Music blogs and publications
+
+**Resident Advisor** - Mix pages and features often include tracklists.
+
+**Pitchfork** - "Best of" lists and reviews can be converted to playlists.
+
+**The Quietus** - Album and compilation reviews work well.
+
+### Festival and event lineups
+
+Festival lineup pages can be converted to discovery playlists, letting you explore artists before the event.
+
+### What works less well
+
+- Pages behind login walls (makelist.co can't access them)
+- Heavily JavaScript-rendered pages with no text content
+- Pages where tracks are in images rather than text
+- Very short tracklists (1-2 tracks)
+
+---
+
+## FAQ
+Source: https://makelist.co/faq
+
+### General questions
+
+**What is makelist.co?**
+
+makelist.co is a free tool that converts website tracklists into Spotify playlists. Paste a URL, and it extracts the track information and creates a playlist in your Spotify account.
+
+**How much does it cost?**
+
+makelist.co is free to use. There are no subscriptions or hidden fees.
+
+**Do I need a Spotify account?**
+
+Yes, you need a Spotify account to create playlists. Both free and premium Spotify accounts work.
+
+**What websites does it work with?**
+
+makelist.co works with any website that contains a tracklist in text form. It works best with radio show pages (NTS, Rinse FM, BBC Radio 6), DJ mix platforms (Mixcloud, SoundCloud), and music blogs.
+
+### How it works
+
+**How does makelist.co extract tracks?**
+
+makelist.co uses AI to read the webpage content and identify track names and artists. It understands various formats like "Artist - Track", "Track by Artist", timestamped lists, and more.
+
+**Why aren't all tracks found on Spotify?**
+
+Some tracks may not be available on Spotify due to licensing, regional restrictions, or different naming conventions. The track might also be a bootleg, edit, or unreleased version.
+
+**Can I edit the playlist after it's created?**
+
+Yes, once the playlist is in your Spotify account, you can edit it like any other playlist - add tracks, remove tracks, reorder, rename, etc.
+
+**How accurate is the track matching?**
+
+makelist.co shows a confidence score for each match. Most tracks match correctly, but occasionally Spotify may return a different version (remix vs original) or a cover version.
+
+### Privacy and data
+
+**What data do you collect?**
+
+makelist.co doesn't store your playlists or listening history. Spotify authentication is handled securely through Spotify's official OAuth system.
+
+**Do you have access to my Spotify account?**
+
+makelist.co only requests permission to create playlists. It cannot access your listening history, saved tracks, or other account data.
+
+**Can I revoke access?**
+
+Yes, you can revoke makelist.co's access at any time in your Spotify account settings under "Apps".
+
+### Troubleshooting
+
+**The page didn't load properly**
+
+Some pages use heavy JavaScript that makelist.co can't process. Try a different URL or check if the page has a simpler version.
+
+**No tracks were found**
+
+The page may not contain a text-based tracklist, or the format may be unusual. Try a different source for the same content.
+
+**Wrong tracks were matched**
+
+This can happen when track names are common or the artist name is ambiguous. You can edit the playlist in Spotify to correct any mistakes.
+
+---
+
+## Blog: Why I built makelist
+Source: https://makelist.co/blog/why-i-built-makelist
+
+I love community radio. There's something special about tuning into a show on NTS or Rinse FM and hearing a DJ play something you've never encountered before. It's one of the best ways to discover new music - real human curation from people who genuinely love what they're playing.
+
+I also love mixing. When I hear an amazing set, I want to understand how it works. What tracks did they use? How did they sequence them? Can I try mixing those same records myself?
+
+That's where the frustration started.
+
+NTS shares tracklists for their shows, which is brilliant. But turning a 20-track tracklist into a Spotify playlist meant opening Spotify, searching for the first track, adding it to a new playlist, going back to the tracklist, copying the next track name, searching, adding, and repeating this 20 times. For a long show, it could take 30 minutes of tedious copying and pasting.
+
+I kept thinking there had to be a better way.
+
+So I built makelist.co.
+
+The concept is simple: paste a URL, get a playlist. No copying. No pasting. No manual searching. Just the tracks, ready to play.
+
+I started with NTS because that's what I use most. But it quickly became clear that the same frustration exists everywhere - Mixcloud descriptions, SoundCloud uploads, music blogs, festival lineups. Any time there's a list of tracks on a webpage, someone wants to turn it into a playlist.
+
+The magic is in the AI extraction. Instead of writing specific code for each website (which would break whenever they changed their layout), makelist.co uses AI to read the page like a human would. It understands that "Floating Points - Silhouette" and "Silhouette by Floating Points" are the same track. It handles timestamps, parentheses, featuring credits, and all the messy variations you find in real tracklists.
+
+I hope makelist.co is useful to you. Whether you're a DJ trying to learn from the best, a music lover building a library of discoveries, or just someone who wants to save 30 minutes of tedious work - this is for you.
+
+If you've got feedback or ideas, I'd love to hear from you.
+
+Cal
+
+---
+
+## Blog: 5 ways to discover music from DJ mixes
+Source: https://makelist.co/blog/discover-music-from-dj-mixes
+
+DJ mixes are one of the best ways to discover new music. A good DJ doesn't just play tracks - they create a journey, introducing you to music you'd never find through algorithms alone. Here are five ways to dig deeper into the mixes you love.
+
+### 1. Convert tracklists to Spotify playlists
+
+The most direct approach. If the mix has a tracklist (and many do), turn it into a playlist you can explore at your own pace. You can use makelist.co to do this automatically - paste the URL where the tracklist lives, and you'll have a Spotify playlist in seconds.
+
+This lets you hear each track in full, find your favourites, and discover the artists behind them.
+
+### 2. Follow the DJs who inspire you
+
+Once you've found a DJ whose taste you trust, follow their trail. Most DJs share more than just their mixes:
+
+- **Radio residencies** - Many DJs have regular shows on community radio stations like NTS, Rinse FM, or Worldwide FM
+- **Social media** - DJs often share tracks they're into on Instagram or Twitter
+- **Record labels** - Check which labels they release on and explore the back catalogue
+- **Mixes on other platforms** - Boiler Room, Resident Advisor, fabric, etc.
+
+### 3. Use Shazam during live streams
+
+When a DJ is playing live (radio, Twitch, Instagram Live), Shazam can identify tracks in real time. Keep your phone ready and Shazam the moments that grab you. Not everything will be identified, but you'll catch more than you'd expect.
+
+### 4. Check the comments and track IDs
+
+The track ID community is global and generous. If you hear something you can't identify:
+
+- Check YouTube comments - someone may have timestamped the tracks
+- Look at Reddit threads (r/IdentifyThisTrack, genre-specific subreddits)
+- Ask in Discord servers dedicated to the genre
+- Check 1001tracklists.com for popular DJ sets
+
+### 5. Dig into the artists you discover
+
+When you find an artist you love through a mix, go deep:
+
+- Listen to their full albums, not just the track from the mix
+- Check who they've collaborated with
+- Look at the label they release on
+- Find their DJ mixes (they'll have their own discoveries to share)
+- Follow them on Bandcamp for new releases
+
+The best music discovery is a chain reaction. One mix leads to one track leads to one artist leads to one label leads to another mix, and suddenly you've found a whole new world of music you never knew existed.
+
+---
+
+## Blog: Time saved - manual vs automated playlist creation
+Source: https://makelist.co/blog/time-saved
+
+How long does it actually take to create a Spotify playlist from a tracklist? I timed myself doing it manually, then compared it to using makelist.co.
+
+### The test
+
+I used an NTS Radio show tracklist with 24 tracks. A typical length for a 2-hour show.
+
+### Manual method: 26 minutes 40 seconds
+
+Here's what manual playlist creation involves:
+
+1. Open Spotify
+2. Create new playlist
+3. Switch to tracklist page
+4. Copy track name and artist
+5. Switch to Spotify
+6. Paste into search
+7. Find the correct track (sometimes the first result isn't right)
+8. Click "Add to playlist"
+9. Repeat 23 more times
+
+The tedious part isn't any single step - it's the repetition. By track 15, you're not really paying attention anymore. You're just copying, pasting, clicking, copying, pasting, clicking.
+
+And mistakes creep in. I added the wrong version of two tracks (a radio edit instead of the original, and a cover instead of the original artist).
+
+### makelist.co: 47 seconds
+
+1. Copy the URL (3 seconds)
+2. Paste into makelist.co (2 seconds)
+3. Click extract (1 second)
+4. Wait for extraction (30 seconds)
+5. Click create playlist (1 second)
+6. Confirm Spotify connection (10 seconds)
+
+Done.
+
+### Time saved
+
+- **Manual**: 26 minutes 40 seconds
+- **makelist.co**: 47 seconds
+- **Time saved**: 25 minutes 53 seconds
+
+That's a 97% reduction in time spent.
+
+### What about accuracy?
+
+The manual approach resulted in 2 incorrect tracks out of 24 (92% accuracy).
+
+makelist.co matched 22 of 24 tracks correctly, with 2 tracks not found on Spotify at all (not matching errors, just unavailable tracks). That's effectively 100% accuracy for available tracks.
+
+### The real value
+
+The time saved is significant, but there's something else: when playlist creation is instant, you actually do it more often.
+
+When it took 30 minutes, I'd only bother for shows I really loved. Now I convert tracklists for shows I'm curious about. I explore more. I discover more.
+
+That's the real value - lowering the barrier to music discovery.
+
+---
+
+## Schema markup
+Source: https://makelist.co (homepage)
+
+The homepage should include WebApplication schema:
+
+```json
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "makelist.co",
+  "url": "https://makelist.co",
+  "description": "Convert any website tracklist to a Spotify playlist instantly. Paste a URL, get a playlist.",
+  "applicationCategory": "MusicApplication",
+  "operatingSystem": "Web",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "GBP"
+  },
+  "featureList": [
+    "AI-powered tracklist extraction",
+    "Works with any website",
+    "Spotify playlist creation",
+    "No account required"
+  ]
+}
+```
+
+---
+
+## Contact
+
+For questions or feedback, contact Cal at [PLACEHOLDER_EMAIL].

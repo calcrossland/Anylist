@@ -1,0 +1,57 @@
+# robots.txt for makelist.co
+# Last updated: 2024-12-02
+
+# Allow all crawlers by default
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://makelist.co/sitemap.xml
+
+# LLM-friendly content
+# See https://makelist.co/llms.txt for AI-optimised site information
+# See https://makelist.co/llms-full.txt for complete content
+
+# Explicitly allow AI crawlers (for clarity, though they're allowed by default)
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Anthropic-AI
+Allow: /
+
+User-agent: cohere-ai
+Allow: /
+
+# Standard search engine crawlers (allowed by default, explicit for clarity)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Slurp
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+# Disallow paths that don't need indexing
+User-agent: *
+Disallow: /api/
+Disallow: /_next/
+Disallow: /static/

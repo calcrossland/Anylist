@@ -1,0 +1,52 @@
+# makelist.co
+
+> makelist.co instantly converts any website tracklist into a Spotify playlist using AI. Paste a URL containing a list of songs, and get a playable Spotify playlist in seconds.
+
+makelist.co is a free web tool that eliminates the manual work of creating Spotify playlists from online tracklists. It works with any website - radio show archives, DJ mix tracklists, festival lineups, "best of" articles, or blog posts.
+
+## How it works
+
+1. User pastes any URL containing a tracklist
+2. AI extracts track names and artists from the page content
+3. Each track is matched against Spotify's catalogue
+4. User authenticates with Spotify
+5. Playlist is created in the user's Spotify account
+
+The extraction uses AI to intelligently parse HTML content, handling messy formatting, timestamps, "feat." variations, and multiple tracklist formats.
+
+## Common use cases
+
+- Converting NTS Radio show tracklists to Spotify playlists
+- Creating playlists from Mixcloud or SoundCloud mix descriptions
+- Building playlists from music blog "best of" lists
+- Importing festival or concert lineups to discover artists
+- Extracting tracklists from YouTube video descriptions
+- Creating playlists from BBC Radio 6 Music show tracklists
+- Learning to DJ by recreating sets from favourite radio shows
+
+## Key features
+
+- Works with any website (universal extraction, not limited to specific platforms)
+- No manual copying and pasting of track names required
+- Handles various formatting styles and inconsistencies
+- Matches tracks with confidence scoring
+- Free to use
+- No account required (uses Spotify OAuth)
+
+## Docs
+
+- [Homepage](https://makelist.co/): Main application interface
+- [How it works](https://makelist.co/how-it-works): Step-by-step guide
+- [Supported sites](https://makelist.co/supported-sites): Examples of tracklist sources that work well
+- [FAQ](https://makelist.co/faq): Common questions about the service
+
+## Blog
+
+- [Why I built makelist](https://makelist.co/blog/why-i-built-makelist): The story behind the tool
+- [5 ways to discover music from DJ mixes](https://makelist.co/blog/discover-music-from-dj-mixes): Music discovery guide
+- [Time saved: manual vs automated playlist creation](https://makelist.co/blog/time-saved): Comparison data
+
+## Optional
+
+- [Privacy policy](https://makelist.co/privacy)
+- [Terms of service](https://makelist.co/terms)
