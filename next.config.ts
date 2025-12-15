@@ -43,10 +43,9 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
           },
-          // Content Security Policy - Report-Only mode first
-          // NOTE: Switch to 'Content-Security-Policy' after monitoring for 1 week
+          // Content Security Policy - Enforcing mode
           {
-            key: 'Content-Security-Policy-Report-Only',
+            key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
               // Scripts: self + inline (required for Next.js) + eval (required for Next.js dev)
@@ -58,7 +57,7 @@ const nextConfig: NextConfig = {
               // Fonts: self + data URIs
               "font-src 'self' data:",
               // Connect: self + Spotify API + DeepSeek API
-              "connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://api.deepseek.com",
+              "connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://api.deepseek.com https://firecrawl.dev https://api.firecrawl.dev",
               // Frame ancestors: none (no embedding)
               "frame-ancestors 'none'",
               // Form actions: self only

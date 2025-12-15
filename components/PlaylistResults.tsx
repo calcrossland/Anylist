@@ -84,8 +84,10 @@ export default function PlaylistResults({
     });
   }, [tracks, validationAnimatedItems]);
 
-  // Auto-scroll to keep content visible as tracks animate in
+  // Smooth auto-scroll that tracks animation speed
   useEffect(() => {
+    if (!containerRef.current) return;
+
     // Get the highest track index that has animated
     const animatedTrackIndices = animatedItems.filter(i => i >= 0 && i < tracks.length);
     const lastAnimatedTrackIndex = animatedTrackIndices.length > 0
@@ -97,20 +99,29 @@ export default function PlaylistResults({
       setTimeout(() => {
         actionButtonRef.current?.scrollIntoView({
           behavior: 'smooth',
-          block: 'end',
+          block: 'nearest',
         });
-      }, 100);
+      }, 200);
     }
-    // Progressive scroll as tracks animate in (every 3rd track or for short lists)
-    else if (lastAnimatedTrackIndex >= 0 && containerRef.current) {
-      const shouldScroll = lastAnimatedTrackIndex % 3 === 2 || tracks.length <= 5;
-      if (shouldScroll) {
+    // Progressive scroll as each track animates in
+    else if (lastAnimatedTrackIndex >= 0) {
+      // Start scrolling after a few tracks are visible to avoid premature scroll
+      if (lastAnimatedTrackIndex >= 2) {
         setTimeout(() => {
-          containerRef.current?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'end',
-          });
-        }, 50);
+          // Scroll to keep the bottom of the container in view
+          const rect = containerRef.current?.getBoundingClientRect();
+          if (rect) {
+            const bottomOffset = rect.bottom - window.innerHeight;
+
+            // If container extends beyond viewport, scroll to keep bottom visible
+            if (bottomOffset > -50) {
+              containerRef.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'end',
+              });
+            }
+          }
+        }, 150);
       }
     }
   }, [animatedItems, tracks.length]);

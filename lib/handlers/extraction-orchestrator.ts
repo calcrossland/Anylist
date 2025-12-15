@@ -27,6 +27,7 @@ import {
   hasVisibleTracks,
   type TracklistSignal,
 } from './tracklist-detector';
+import { getPlatformConfig } from './platform-router';
 
 export interface OrchestrationResult extends ScrapingResult {
   /** Whether tracklist signal was detected (for E003 vs E013 differentiation) */
@@ -57,6 +58,28 @@ export async function orchestrateExtraction(
   };
 
   log.info('Starting orchestrated extraction', { url });
+
+  // Check platform strategy - respect firecrawl-only
+  const platform = getPlatformConfig(url);
+
+  if (platform.strategy === 'firecrawl-only') {
+    log.info('Platform requires Firecrawl, skipping free methods', {
+      platform: platform.name,
+      strategy: platform.strategy,
+    });
+
+    // Check if Firecrawl is available
+    if (!isFirecrawlConfigured()) {
+      throw new ScrapingError(
+        'Firecrawl required but not configured',
+        'E012',
+        false
+      );
+    }
+
+    // Go straight to Firecrawl Extended (Stage 3)
+    return await runFirecrawlOnlyStrategy(url, log, stagesAttempted);
+  }
 
   // Stage 1: Cheerio Basic
   const cheerioResult = await runStage('cheerio-basic', stagesAttempted, async () => {
@@ -119,11 +142,31 @@ export async function orchestrateExtraction(
     });
 
     if (embeddedResult.success && embeddedResult.result) {
-      return {
-        ...embeddedResult.result,
-        tracklistSignalDetected: tracklistSignal.detected,
-        stagesAttempted,
-      };
+      const extracted = extractFromEmbeddedData(rawHtml);
+      const trackCount = extracted.tracks.length;
+
+      // Completeness validation: Radio shows/DJ sets typically have 15+ tracks
+      // If we found fewer, it may be incomplete data - continue to Firecrawl for verification
+      const MIN_EXPECTED_TRACKS = 15;
+      const looksComplete = trackCount >= MIN_EXPECTED_TRACKS;
+
+      if (looksComplete) {
+        log.info('Embedded data extraction looks complete', {
+          trackCount,
+          threshold: MIN_EXPECTED_TRACKS,
+        });
+        return {
+          ...embeddedResult.result,
+          tracklistSignalDetected: tracklistSignal.detected,
+          stagesAttempted,
+        };
+      } else {
+        log.info('Embedded data found few tracks, will try Firecrawl for verification', {
+          trackCount,
+          threshold: MIN_EXPECTED_TRACKS,
+        });
+        // Don't return - continue to Firecrawl stages for verification
+      }
     }
   }
 
@@ -266,6 +309,105 @@ export async function orchestrateExtraction(
   // No result at all - this shouldn't happen but handle gracefully
   throw new ScrapingError(
     'All extraction methods failed',
+    tracklistSignal.detected ? 'E013' : 'E012',
+    false
+  );
+}
+
+/**
+ * Firecrawl-only strategy for platforms that require JavaScript rendering
+ * Skips Cheerio and embedded data extraction, goes straight to Firecrawl
+ */
+async function runFirecrawlOnlyStrategy(
+  url: string,
+  log: ReturnType<typeof logger.child>,
+  stagesAttempted: string[]
+): Promise<OrchestrationResult> {
+  let tracklistSignal: TracklistSignal = {
+    detected: false,
+    confidence: 'none',
+    indicators: [],
+  };
+
+  // Stage 3: Firecrawl Extended
+  const firecrawlExtendedResult = await runStage('firecrawl-extended', stagesAttempted, async () => {
+    try {
+      const result = await extractWithFirecrawlExtended(url, log);
+
+      // Detect tracklist signal
+      tracklistSignal = detectTracklistSignal(result.textContent);
+
+      if (hasVisibleTracks(result.textContent)) {
+        return { success: true, result };
+      }
+
+      return { success: false, result };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  });
+
+  if (firecrawlExtendedResult.success && firecrawlExtendedResult.result) {
+    return {
+      ...firecrawlExtendedResult.result,
+      tracklistSignalDetected: tracklistSignal.detected,
+      stagesAttempted,
+    };
+  }
+
+  // Stage 4: Firecrawl Interactive (if signal detected)
+  if (tracklistSignal.detected && tracklistSignal.confidence !== 'low') {
+    const firecrawlInteractiveResult = await runStage('firecrawl-interactive', stagesAttempted, async () => {
+      try {
+        const result = await extractWithFirecrawlInteractive(url, log);
+
+        if (hasVisibleTracks(result.textContent)) {
+          return { success: true, result };
+        }
+
+        return { success: false, result };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        };
+      }
+    });
+
+    if (firecrawlInteractiveResult.success && firecrawlInteractiveResult.result) {
+      return {
+        ...firecrawlInteractiveResult.result,
+        tracklistSignalDetected: tracklistSignal.detected,
+        stagesAttempted,
+      };
+    }
+
+    // Return interactive result if it has more content
+    if (firecrawlInteractiveResult.result &&
+        firecrawlInteractiveResult.result.textContent.length >
+        (firecrawlExtendedResult.result?.textContent.length || 0) * 1.2) {
+      return {
+        ...firecrawlInteractiveResult.result,
+        tracklistSignalDetected: tracklistSignal.detected,
+        stagesAttempted,
+      };
+    }
+  }
+
+  // Return extended result or throw
+  if (firecrawlExtendedResult.result) {
+    return {
+      ...firecrawlExtendedResult.result,
+      tracklistSignalDetected: tracklistSignal.detected,
+      stagesAttempted,
+    };
+  }
+
+  throw new ScrapingError(
+    'Firecrawl extraction failed',
     tracklistSignal.detected ? 'E013' : 'E012',
     false
   );

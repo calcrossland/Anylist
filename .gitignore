@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/testing-scripts
+/testing-reports
 
 # next.js
 /.next/
@@ -43,3 +45,5 @@ next-env.d.ts
 # project folders
 /docs
 /blog
+/sub-agents
+/.claude

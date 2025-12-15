@@ -28,12 +28,18 @@ const PLATFORM_CONFIGS: Record<string, PlatformConfig> = {
   'www.soundcloud.com': { strategy: 'firecrawl-only', name: 'SoundCloud' },
   'mixcloud.com': { strategy: 'firecrawl-only', name: 'Mixcloud' },
   'www.mixcloud.com': { strategy: 'firecrawl-only', name: 'Mixcloud' },
+  'nts.live': { strategy: 'firecrawl-only', name: 'NTS Live' },
+  'www.nts.live': { strategy: 'firecrawl-only', name: 'NTS Live' },
+  'worldwidefm.net': { strategy: 'firecrawl-only', name: 'WorldwideFM' },
+  'www.worldwidefm.net': { strategy: 'firecrawl-only', name: 'WorldwideFM' },
 
   // Static HTML sites - Cheerio works well
   'beatport.com': { strategy: 'cheerio-only', name: 'Beatport' },
   'www.beatport.com': { strategy: 'cheerio-only', name: 'Beatport' },
   'discogs.com': { strategy: 'cheerio-only', name: 'Discogs' },
   'www.discogs.com': { strategy: 'cheerio-only', name: 'Discogs' },
+  'mixesdb.com': { strategy: 'cheerio-only', name: 'MixesDB' },
+  'www.mixesdb.com': { strategy: 'cheerio-only', name: 'MixesDB' },
   'bandcamp.com': { strategy: 'cheerio-only', name: 'Bandcamp' },
   'last.fm': { strategy: 'cheerio-only', name: 'Last.fm' },
   'www.last.fm': { strategy: 'cheerio-only', name: 'Last.fm' },

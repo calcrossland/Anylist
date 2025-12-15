@@ -41,6 +41,12 @@ export interface ApiResponse {
     sourceUrl: string;
     pageTitle: string;
     tracks: ExtractedTrack[];
+    /** Extraction metadata for testing and validation */
+    metadata?: {
+      method: string;
+      stagesAttempted: string[];
+      tracklistSignalDetected: boolean;
+    };
   };
   error?: {
     code: string;
@@ -275,6 +281,11 @@ IMPORTANT: Extract ALL tracks from the content, not just the first few.`,
             sourceUrl: url,
             pageTitle,
             tracks: validationResult.tracks,
+            metadata: {
+              method,
+              stagesAttempted,
+              tracklistSignalDetected,
+            },
           },
         },
         { headers: createRateLimitHeaders(rateLimitResult) }

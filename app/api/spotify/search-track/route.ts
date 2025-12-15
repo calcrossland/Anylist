@@ -159,8 +159,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           if (titleExactMatch) confidence += 0.5;
           else if (titleContainsMatch) confidence += 0.3;
 
-          // Only consider matches with reasonable confidence
-          if (confidence >= 0.5) {
+          // Lower confidence threshold for better matching
+          // 0.4 = one exact match OR two contains matches
+          if (confidence >= 0.4) {
             if (!bestMatch || confidence > bestMatch.confidence) {
               bestMatch = { track, confidence, query };
             }

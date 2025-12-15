@@ -37,6 +37,29 @@ npm run lint     # Run ESLint
 
 ## Architecture
 
+### 🚨 Test Reference URLs (MANDATORY)
+
+**BEFORE working on extraction code**, always consult [`.claude/TEST_URLS.md`](.claude/TEST_URLS.md) which contains the canonical set of test URLs that define extraction system success.
+
+**Testing Reports**: All extraction pipeline test reports, validation results, and investigations are saved in [`testing-reports/`](testing-reports/) directory.
+
+**Critical Rules**:
+
+- **All 4 URLs Must Work**: Code is NOT complete until all test URLs extract successfully
+- **No Regressions**: Previously working URLs must continue working after changes
+- **Check Before Changes**: Read TEST_URLS.md before modifying extraction logic
+- **Test After Changes**: Verify all URLs still work after code modifications
+- **Document Results**: Log extraction stage, response time, success/failure for each URL
+
+**Test URLs** (4 total):
+
+1. **NTS Live**: JavaScript-rendered with hidden content (Firecrawl Stage 3/4)
+2. **MixesDB**: Simple HTML structure (Cheerio Stage 1)
+3. **WorldwideFM**: Complex JS with embedded data (Firecrawl Stage 2/3)
+4. **YouTube**: Comment section extraction (YouTube API)
+
+See [TEST_URLS.md](.claude/TEST_URLS.md) for complete details, success criteria, and testing protocol.
+
 ### Extraction Orchestrator (Progressive Escalation)
 
 The extraction system uses progressive escalation to minimize costs while maximizing extraction success:
@@ -109,11 +132,21 @@ URL Input → Platform Detection → Extraction Orchestrator
 ### Authentication & APIs
 
 **NextAuth + Spotify OAuth:**
+
 - Scopes: `user-read-private`, `user-read-email`, `playlist-modify-public`, `playlist-modify-private`
 - Automatic token refresh when expired
 - Redirect URI must match exactly in Spotify Dashboard
+- Cookie configuration uses SameSite=Lax (not Strict) for OAuth compatibility
+
+**Spotify Search API** (`app/api/spotify/search-track/route.ts`):
+
+- Uses **client credentials flow** (no user auth required for search)
+- Tries multiple query formats: `track:X artist:Y`, `X Y`, `Y X`
+- **Confidence threshold: 0.4** (one exact match OR two contains matches)
+- Returns best match from top 10 results per query
 
 **DeepSeek AI:**
+
 - Model: `deepseek-chat` (temperature: 0.1)
 - Input: Up to 20,000 characters of cleaned page text
 - Output: JSON array `[{position, artist, title}]`
@@ -169,6 +202,14 @@ Located in `lib/security/`:
 - `url-validator.ts` - SSRF protection, validates URLs before fetching
 - `rate-limiter.ts` - Per-endpoint rate limiting (memory + optional Vercel KV)
 - `prompt-sanitizer.ts` - Sanitizes AI prompt inputs to prevent injection
+
+**Content Security Policy** (`next.config.ts`):
+
+- **Enforcing mode** (not Report-Only)
+- Allows `'unsafe-eval'` for Next.js and NextAuth compatibility
+- Whitelisted domains: Spotify CDN, Spotify API, DeepSeek API, Firecrawl API
+- Blocks all embedding (`frame-ancestors 'none'`)
+- HTTPS upgrade for all requests
 
 ## Key Files
 

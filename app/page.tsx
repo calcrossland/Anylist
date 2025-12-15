@@ -312,7 +312,7 @@ export default function Home() {
   }, [url, tracks, handleExtract, handleCreatePlaylist, menuOpen]);
 
   return (
-    <div className="h-[100dvh] bg-[#0c0c0c] flex flex-col items-center justify-between p-4 md:p-6 relative overflow-hidden">
+    <div className="h-[100dvh] bg-[#0c0c0c] flex flex-col items-center justify-between p-4 md:p-6 relative overflow-y-auto">
       <AnimatedBackground />
 
       {/* Mobile Menu Overlay */}
