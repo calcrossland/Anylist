@@ -110,8 +110,7 @@ async function checkRateLimitKV(
   config: RateLimitConfig
 ): Promise<RateLimitResult> {
   try {
-    // Dynamic import to avoid build errors if @vercel/kv is not installed
-    // @ts-expect-error - Module may not be installed; runtime fallback handles this
+    // Dynamic import with fallback to memory store if KV is not configured
     const { kv } = await import('@vercel/kv');
 
     const now = Date.now();
