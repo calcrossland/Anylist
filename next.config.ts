@@ -48,8 +48,8 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              // Scripts: self + inline (required for Next.js) + eval (required for Next.js dev)
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              // Scripts: self + inline (required for Next.js) + eval (required for Next.js dev) + Vercel Live
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live",
               // Styles: self + inline (required for styled-jsx and Tailwind)
               "style-src 'self' 'unsafe-inline'",
               // Images: self + data URIs + Spotify CDN

@@ -121,6 +121,10 @@ export async function extractWithFirecrawlInteractive(
 
     // V1 API returns {success, error, ...} instead of throwing
     if (!result.success) {
+      log.warn('Firecrawl interactive returned failure', {
+        error: result.error,
+        url,
+      });
       throw new ScrapingError(
         result.error || 'Firecrawl interactive scrape failed',
         'E012',
@@ -193,6 +197,11 @@ async function extractWithFirecrawlInternal(
     });
 
     if (!result.success) {
+      log.warn('Firecrawl scrape returned failure', {
+        error: result.error,
+        url,
+        method: options.method,
+      });
       throw new ScrapingError(
         result.error || 'Firecrawl scrape failed',
         'E012',
@@ -314,6 +323,6 @@ function handleFirecrawlError(error: unknown, log: ReturnType<typeof logger.chil
     })(),
   };
 
-  log.error('Firecrawl unexpected error', errorDetails);
+  log.error('Firecrawl unexpected error', error, errorDetails);
   throw new ScrapingError(errorMessage || 'Firecrawl extraction failed', 'E012', false);
 }
