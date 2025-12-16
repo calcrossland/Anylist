@@ -40,6 +40,12 @@ export async function fetchYouTubeData(videoId: string): Promise<YouTubeVideoDat
   const apiKey = process.env.YOUTUBE_API_KEY;
   const log = logger.child({ videoId, handler: 'youtube' });
 
+  // Debug: Log whether API key is present (not the value)
+  log.info('YouTube API check', {
+    hasApiKey: Boolean(apiKey),
+    apiKeyLength: apiKey?.length || 0,
+  });
+
   if (!apiKey) {
     const error = new Error('YouTube API key not configured. Please add YOUTUBE_API_KEY to your environment variables.');
     log.error('YouTube API key not configured', error);
