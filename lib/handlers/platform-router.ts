@@ -24,6 +24,8 @@ const PLATFORM_CONFIGS: Record<string, PlatformConfig> = {
   'm.youtube.com': { strategy: 'youtube-api', name: 'YouTube' },
 
   // Heavy JS SPAs - Need Firecrawl
+  'bbc.co.uk': { strategy: 'firecrawl-only', name: 'BBC Sounds' },
+  'www.bbc.co.uk': { strategy: 'firecrawl-only', name: 'BBC Sounds' },
   'soundcloud.com': { strategy: 'firecrawl-only', name: 'SoundCloud' },
   'www.soundcloud.com': { strategy: 'firecrawl-only', name: 'SoundCloud' },
   'mixcloud.com': { strategy: 'firecrawl-only', name: 'Mixcloud' },

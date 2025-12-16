@@ -45,18 +45,24 @@ npm run lint     # Run ESLint
 
 **Critical Rules**:
 
-- **All 4 URLs Must Work**: Code is NOT complete until all test URLs extract successfully
+- **All 10 URLs Must Work**: Code is NOT complete until all test URLs extract successfully
 - **No Regressions**: Previously working URLs must continue working after changes
 - **Check Before Changes**: Read TEST_URLS.md before modifying extraction logic
 - **Test After Changes**: Verify all URLs still work after code modifications
 - **Document Results**: Log extraction stage, response time, success/failure for each URL
 
-**Test URLs** (4 total):
+**Test URLs** (10 total):
 
 1. **NTS Live**: JavaScript-rendered with hidden content (Firecrawl Stage 3/4)
 2. **MixesDB**: Simple HTML structure (Cheerio Stage 1)
 3. **WorldwideFM**: Complex JS with embedded data (Firecrawl Stage 2/3)
-4. **YouTube**: Comment section extraction (YouTube API)
+4. **YouTube (Boiler Room)**: Comment reply extraction - tracklist in replies to pinned comment
+5. **YouTube (Celldweller)**: Description extraction - tracklist embedded in video description
+6. **BBC Sounds**: Classical music with JS rendering
+7. **1001Tracklists**: DJ set with ID tracks and remixes
+8. **TrackID.net**: Multi-DJ audio stream
+9. **Resident Advisor**: Podcast with 30+ tracks
+10. **SoundCloud**: Comment section tracklist
 
 See [TEST_URLS.md](.claude/TEST_URLS.md) for complete details, success criteria, and testing protocol.
 
@@ -221,6 +227,7 @@ Located in `lib/security/`:
 | `lib/handlers/tracklist-detector.ts` | Signal detection + JS click scripts |
 | `lib/handlers/firecrawl-scraper.ts` | Firecrawl v1 API (uses `FirecrawlAppV1`) |
 | `lib/handlers/cheerio-scraper.ts` | Static HTML extraction |
+| `lib/handlers/youtube.ts` | YouTube Data API v3 (comments + description) |
 | `lib/auth.ts` | NextAuth configuration |
 | `lib/errors.ts` | Standardized error codes |
 
