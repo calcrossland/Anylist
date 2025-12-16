@@ -2,34 +2,34 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>makelist.co blog</title>
-    <link>https://makelist.co/blog</link>
+    <link>https://www.makelist.co/blog</link>
     <description>Music discovery, playlist automation, and DJ culture from makelist.co</description>
     <language>en-gb</language>
     <lastBuildDate>Mon, 02 Dec 2024 00:00:00 +0000</lastBuildDate>
-    <atom:link href="https://makelist.co/rss.xml" rel="self" type="application/rss+xml"/>
+    <atom:link href="https://www.makelist.co/rss.xml" rel="self" type="application/rss+xml"/>
     
     <item>
       <title>Why I built makelist</title>
-      <link>https://makelist.co/blog/why-i-built-makelist</link>
+      <link>https://www.makelist.co/blog/why-i-built-makelist</link>
       <description>The story behind makelist.co and the frustration that inspired it. Community radio, learning to DJ, and why copying track names one by one had to stop.</description>
       <pubDate>Mon, 02 Dec 2024 00:00:00 +0000</pubDate>
-      <guid>https://makelist.co/blog/why-i-built-makelist</guid>
+      <guid>https://www.makelist.co/blog/why-i-built-makelist</guid>
     </item>
     
     <item>
       <title>5 ways to discover music from DJ mixes</title>
-      <link>https://makelist.co/blog/discover-music-from-dj-mixes</link>
+      <link>https://www.makelist.co/blog/discover-music-from-dj-mixes</link>
       <description>DJ mixes are one of the best ways to discover new music. Here's how to dig deeper into the tracks you hear - from converting tracklists to following the discovery chain.</description>
       <pubDate>Mon, 02 Dec 2024 00:00:00 +0000</pubDate>
-      <guid>https://makelist.co/blog/discover-music-from-dj-mixes</guid>
+      <guid>https://www.makelist.co/blog/discover-music-from-dj-mixes</guid>
     </item>
     
     <item>
       <title>Time saved: manual vs automated playlist creation</title>
-      <link>https://makelist.co/blog/time-saved</link>
+      <link>https://www.makelist.co/blog/time-saved</link>
       <description>How long does it actually take to create a Spotify playlist from a tracklist? I timed myself doing it manually (26 minutes) vs using makelist.co (47 seconds).</description>
       <pubDate>Mon, 02 Dec 2024 00:00:00 +0000</pubDate>
-      <guid>https://makelist.co/blog/time-saved</guid>
+      <guid>https://www.makelist.co/blog/time-saved</guid>
     </item>
     
   </channel>

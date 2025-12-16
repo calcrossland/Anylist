@@ -7,7 +7,7 @@ makelist.co is a free web tool that eliminates the manual work of creating Spoti
 ---
 
 ## How it works
-Source: https://makelist.co/how-it-works
+Source: https://www.makelist.co/how-it-works
 
 ### Step 1: Find a tracklist
 
@@ -49,7 +49,7 @@ Your new playlist will be created in your Spotify account. The Spotify app will 
 ---
 
 ## Supported sites
-Source: https://makelist.co/supported-sites
+Source: https://www.makelist.co/supported-sites
 
 makelist.co works with any website that contains a tracklist. Here are some sources that work particularly well.
 
@@ -95,7 +95,7 @@ Festival lineup pages can be converted to discovery playlists, letting you explo
 ---
 
 ## FAQ
-Source: https://makelist.co/faq
+Source: https://www.makelist.co/faq
 
 ### General questions
 
@@ -164,7 +164,7 @@ This can happen when track names are common or the artist name is ambiguous. You
 ---
 
 ## Blog: Why I built makelist
-Source: https://makelist.co/blog/why-i-built-makelist
+Source: https://www.makelist.co/blog/why-i-built-makelist
 
 I love community radio. There's something special about tuning into a show on NTS or Rinse FM and hearing a DJ play something you've never encountered before. It's one of the best ways to discover new music - real human curation from people who genuinely love what they're playing.
 
@@ -193,7 +193,7 @@ Cal
 ---
 
 ## Blog: 5 ways to discover music from DJ mixes
-Source: https://makelist.co/blog/discover-music-from-dj-mixes
+Source: https://www.makelist.co/blog/discover-music-from-dj-mixes
 
 DJ mixes are one of the best ways to discover new music. A good DJ doesn't just play tracks - they create a journey, introducing you to music you'd never find through algorithms alone. Here are five ways to dig deeper into the mixes you love.
 
@@ -240,7 +240,7 @@ The best music discovery is a chain reaction. One mix leads to one track leads t
 ---
 
 ## Blog: Time saved - manual vs automated playlist creation
-Source: https://makelist.co/blog/time-saved
+Source: https://www.makelist.co/blog/time-saved
 
 How long does it actually take to create a Spotify playlist from a tracklist? I timed myself doing it manually, then compared it to using makelist.co.
 
@@ -302,7 +302,7 @@ That's the real value - lowering the barrier to music discovery.
 ---
 
 ## Schema markup
-Source: https://makelist.co (homepage)
+Source: https://www.makelist.co (homepage)
 
 The homepage should include WebApplication schema:
 
@@ -311,7 +311,7 @@ The homepage should include WebApplication schema:
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "makelist.co",
-  "url": "https://makelist.co",
+  "url": "https://www.makelist.co",
   "description": "Convert any website tracklist to a Spotify playlist instantly. Paste a URL, get a playlist.",
   "applicationCategory": "MusicApplication",
   "operatingSystem": "Web",

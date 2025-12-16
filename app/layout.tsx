@@ -12,7 +12,7 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Makelist - Convert Tracklists to Spotify Playlists",
   description: "Convert any website tracklist to a Spotify playlist instantly. Paste a URL, get a playlist.",
-  metadataBase: new URL('https://makelist.co'),
+  metadataBase: new URL('https://www.makelist.co'),
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "makelist.co",
     description: "Convert any website tracklist to a Spotify playlist instantly",
-    url: "https://makelist.co",
+    url: "https://www.makelist.co",
     siteName: "makelist.co",
     type: "website",
   },
@@ -49,9 +49,9 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "WebApplication",
-      "@id": "https://makelist.co/#application",
+      "@id": "https://www.makelist.co/#application",
       "name": "makelist.co",
-      "url": "https://makelist.co",
+      "url": "https://www.makelist.co",
       "description": "Convert any website tracklist to a Spotify playlist instantly. Paste a URL, get a playlist.",
       "applicationCategory": "MusicApplication",
       "operatingSystem": "Web",
@@ -71,16 +71,16 @@ const jsonLd = {
     },
     {
       "@type": "WebSite",
-      "@id": "https://makelist.co/#website",
-      "url": "https://makelist.co",
+      "@id": "https://www.makelist.co/#website",
+      "url": "https://www.makelist.co",
       "name": "makelist.co",
       "description": "Convert any website tracklist to a Spotify playlist instantly"
     },
     {
       "@type": "Organization",
-      "@id": "https://makelist.co/#organization",
+      "@id": "https://www.makelist.co/#organization",
       "name": "makelist.co",
-      "url": "https://makelist.co"
+      "url": "https://www.makelist.co"
     }
   ]
 };

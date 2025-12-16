@@ -6,11 +6,11 @@ User-agent: *
 Allow: /
 
 # Sitemap location
-Sitemap: https://makelist.co/sitemap.xml
+Sitemap: https://www.makelist.co/sitemap.xml
 
 # LLM-friendly content
-# See https://makelist.co/llms.txt for AI-optimised site information
-# See https://makelist.co/llms-full.txt for complete content
+# See https://www.makelist.co/llms.txt for AI-optimised site information
+# See https://www.makelist.co/llms-full.txt for complete content
 
 # Explicitly allow AI crawlers (for clarity, though they're allowed by default)
 User-agent: GPTBot

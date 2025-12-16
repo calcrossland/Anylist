@@ -3,5 +3,18 @@
     "app/api/extract-tracklist/route.ts": {
       "maxDuration": 60
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "makelist.co"
+        }
+      ],
+      "destination": "https://www.makelist.co/:path*",
+      "permanent": true
+    }
+  ]
 }

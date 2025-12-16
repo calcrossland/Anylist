@@ -35,18 +35,18 @@ The extraction uses AI to intelligently parse HTML content, handling messy forma
 
 ## Docs
 
-- [Homepage](https://makelist.co/): Main application interface
-- [How it works](https://makelist.co/how-it-works): Step-by-step guide
-- [Supported sites](https://makelist.co/supported-sites): Examples of tracklist sources that work well
-- [FAQ](https://makelist.co/faq): Common questions about the service
+- [Homepage](https://www.makelist.co/): Main application interface
+- [How it works](https://www.makelist.co/how-it-works): Step-by-step guide
+- [Supported sites](https://www.makelist.co/supported-sites): Examples of tracklist sources that work well
+- [FAQ](https://www.makelist.co/faq): Common questions about the service
 
 ## Blog
 
-- [Why I built makelist](https://makelist.co/blog/why-i-built-makelist): The story behind the tool
-- [5 ways to discover music from DJ mixes](https://makelist.co/blog/discover-music-from-dj-mixes): Music discovery guide
-- [Time saved: manual vs automated playlist creation](https://makelist.co/blog/time-saved): Comparison data
+- [Why I built makelist](https://www.makelist.co/blog/why-i-built-makelist): The story behind the tool
+- [5 ways to discover music from DJ mixes](https://www.makelist.co/blog/discover-music-from-dj-mixes): Music discovery guide
+- [Time saved: manual vs automated playlist creation](https://www.makelist.co/blog/time-saved): Comparison data
 
 ## Optional
 
-- [Privacy policy](https://makelist.co/privacy)
-- [Terms of service](https://makelist.co/terms)
+- [Privacy policy](https://www.makelist.co/privacy)
+- [Terms of service](https://www.makelist.co/terms)
