@@ -299,6 +299,21 @@ function handleFirecrawlError(error: unknown, log: ReturnType<typeof logger.chil
     );
   }
 
-  log.error('Firecrawl unexpected error', { error, errorMessage, errorCode });
+  // Properly serialize error for logging
+  const errorDetails = {
+    message: errorMessage,
+    code: errorCode,
+    type: error?.constructor?.name,
+    // Safely stringify the entire error object
+    raw: (() => {
+      try {
+        return JSON.stringify(error, Object.getOwnPropertyNames(error), 2);
+      } catch {
+        return String(error);
+      }
+    })(),
+  };
+
+  log.error('Firecrawl unexpected error', errorDetails);
   throw new ScrapingError(errorMessage || 'Firecrawl extraction failed', 'E012', false);
 }
