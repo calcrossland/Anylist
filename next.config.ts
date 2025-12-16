@@ -56,9 +56,11 @@ const nextConfig: NextConfig = {
               "img-src 'self' data: https://i.scdn.co https://*.scdn.co https://*.spotifycdn.com",
               // Fonts: self + data URIs
               "font-src 'self' data:",
-              // Connect: self + Spotify API + DeepSeek API
-              "connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://api.deepseek.com https://firecrawl.dev https://api.firecrawl.dev",
-              // Frame ancestors: none (no embedding)
+              // Connect: self + Spotify API + DeepSeek API + Vercel Live
+              "connect-src 'self' https://api.spotify.com https://accounts.spotify.com https://api.deepseek.com https://firecrawl.dev https://api.firecrawl.dev https://vercel.live wss://ws-us3.pusher.com",
+              // Frames: Allow Vercel Live preview toolbar
+              "frame-src https://vercel.live",
+              // Frame ancestors: none (no embedding of our site)
               "frame-ancestors 'none'",
               // Form actions: self only
               "form-action 'self'",
