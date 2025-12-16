@@ -44,6 +44,5 @@ next-env.d.ts
 
 # project folders
 /docs
-/blog
 /sub-agents
 /.claude
