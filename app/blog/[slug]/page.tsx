@@ -56,46 +56,48 @@ export default async function BlogPostPage({ params }: Props) {
       <BlogNavbar />
 
       {/* Main content */}
-      <main className="flex-1 flex flex-col w-full max-w-2xl relative z-10 mt-8 md:mt-12">
-        <Link
-          href="/blog"
-          className="text-white/50 hover:text-white/70 transition-colors text-sm mb-6"
-        >
-          &larr; All articles
-        </Link>
-
-        <article>
-          <header className="mb-8 pb-6 border-b border-white/10">
-            <h1 className="text-white text-2xl md:text-3xl font-semibold mb-3">
-              {post.title}
-            </h1>
-            <p className="text-white/60 text-base mb-4">
-              {post.description}
-            </p>
-            <div className="flex items-center gap-3 text-white/40 text-sm">
-              <time>{formatDate(post.date)}</time>
-              {post.author && (
-                <>
-                  <span>·</span>
-                  <span>{post.author}</span>
-                </>
-              )}
-            </div>
-          </header>
-
-          <div
-            className="prose prose-invert max-w-none"
-            dangerouslySetInnerHTML={{ __html: contentHtml }}
-          />
-        </article>
-
-        <div className="mt-12 pt-8 border-t border-white/10">
+      <main className="flex-1 w-full max-w-3xl py-8 md:py-12 relative z-10">
+        <div className="backdrop-blur-xl bg-white/5 rounded-[20px] border border-white/30 p-6 md:p-8">
           <Link
             href="/blog"
-            className="text-[#1ed75f] hover:text-[#1bc954] transition-colors text-sm"
+            className="text-white/50 hover:text-white/70 transition-colors text-sm mb-8 inline-block"
           >
-            &larr; Back to all articles
+            &larr; All articles
           </Link>
+
+          <article>
+            <header className="mb-8 pb-6 border-b border-white/10">
+              <h1 className="text-white text-2xl md:text-3xl font-semibold mb-3">
+                {post.title}
+              </h1>
+              <p className="text-white/60 text-base mb-4">
+                {post.description}
+              </p>
+              <div className="flex items-center gap-3 text-white/40 text-sm">
+                <time>{formatDate(post.date)}</time>
+                {post.author && (
+                  <>
+                    <span>·</span>
+                    <span>{post.author}</span>
+                  </>
+                )}
+              </div>
+            </header>
+
+            <div
+              className="prose prose-invert max-w-none"
+              dangerouslySetInnerHTML={{ __html: contentHtml }}
+            />
+          </article>
+
+          <div className="mt-12 pt-8 border-t border-white/10">
+            <Link
+              href="/blog"
+              className="text-[#1ed75f] hover:text-[#1bc954] transition-colors text-sm"
+            >
+              &larr; Back to all articles
+            </Link>
+          </div>
         </div>
       </main>
 
