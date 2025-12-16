@@ -105,8 +105,9 @@ export async function fetchYouTubeData(videoId: string): Promise<YouTubeVideoDat
         const topComment = item.snippet.topLevelComment.snippet;
 
         // Add top-level comment
+        // Prefer textOriginal over textDisplay to avoid HTML timestamp links
         comments.push({
-          text: topComment.textDisplay || topComment.textOriginal || '',
+          text: topComment.textOriginal || topComment.textDisplay || '',
           authorDisplayName: topComment.authorDisplayName,
           likeCount: topComment.likeCount || 0,
           isUploader: topComment.authorChannelId?.value === channelId,
@@ -117,8 +118,9 @@ export async function fetchYouTubeData(videoId: string): Promise<YouTubeVideoDat
         if (item.replies?.comments) {
           for (const reply of item.replies.comments) {
             const replySnippet = reply.snippet;
+            // Prefer textOriginal over textDisplay to avoid HTML timestamp links
             comments.push({
-              text: replySnippet.textDisplay || replySnippet.textOriginal || '',
+              text: replySnippet.textOriginal || replySnippet.textDisplay || '',
               authorDisplayName: replySnippet.authorDisplayName,
               likeCount: replySnippet.likeCount || 0,
               isUploader: replySnippet.authorChannelId?.value === channelId,
@@ -128,10 +130,11 @@ export async function fetchYouTubeData(videoId: string): Promise<YouTubeVideoDat
         }
 
         // If there are more replies than returned inline, fetch them separately
+        // Boiler Room pattern: tracklists often in replies to pinned comments
         const totalReplies = item.snippet.totalReplyCount || 0;
         const inlineReplies = item.replies?.comments?.length || 0;
 
-        if (totalReplies > inlineReplies && totalReplies <= 20) {
+        if (totalReplies > inlineReplies && totalReplies <= 100) {
           // Fetch additional replies for this comment thread
           const parentId = item.snippet.topLevelComment.id;
           try {
@@ -146,12 +149,12 @@ export async function fetchYouTubeData(videoId: string): Promise<YouTubeVideoDat
               for (const reply of repliesData.items || []) {
                 const replySnippet = reply.snippet;
                 // Avoid duplicates from inline replies
-                const isDuplicate = comments.some(c =>
-                  c.text === (replySnippet.textDisplay || replySnippet.textOriginal)
-                );
+                // Prefer textOriginal for clean text without HTML
+                const replyText = replySnippet.textOriginal || replySnippet.textDisplay || '';
+                const isDuplicate = comments.some(c => c.text === replyText);
                 if (!isDuplicate) {
                   comments.push({
-                    text: replySnippet.textDisplay || replySnippet.textOriginal || '',
+                    text: replyText,
                     authorDisplayName: replySnippet.authorDisplayName,
                     likeCount: replySnippet.likeCount || 0,
                     isUploader: replySnippet.authorChannelId?.value === channelId,
@@ -208,10 +211,35 @@ export function buildTracklistContent(data: YouTubeVideoData): string {
     uploaderComments.forEach(c => parts.push(c.text));
   }
 
-  // Add highly-liked comments (community tracklists often get upvoted)
-  // Lower threshold to 3 likes to catch more potential tracklists
+  // Regex patterns to detect timestamps (common in tracklists)
+  // Matches formats like: 0:00, 00:00, 1:23:45, 16:08, etc.
+  const timestampPattern = /\b\d{1,2}:\d{2}(?::\d{2})?\b/;
+
+  // PRIORITY: Find highly-liked comments with tracklist indicators
+  // These are community-provided tracklists that get upvoted (Boiler Room pattern)
+  const tracklistIndicators = ['tracklist', 'track list', 'setlist', 'set list'];
+  const popularTracklistComments = data.comments
+    .filter(c => !c.isUploader && c.likeCount >= 100)
+    .filter(c => {
+      const hasKeyword = tracklistIndicators.some(kw => c.text.toLowerCase().includes(kw));
+      const timestamps = c.text.match(new RegExp(timestampPattern, 'g'));
+      const hasTimestamps = timestamps && timestamps.length >= 3;
+      return hasKeyword || hasTimestamps;
+    })
+    .sort((a, b) => b.likeCount - a.likeCount)
+    .slice(0, 5);
+
+  if (popularTracklistComments.length > 0) {
+    parts.push('\n=== COMMUNITY TRACKLIST COMMENTS (HIGHLY UPVOTED) ===');
+    popularTracklistComments.forEach(c => {
+      parts.push(`[${c.likeCount} likes] ${c.text}`);
+    });
+  }
+
+  // Add top popular comments for general context
   const popularComments = data.comments
     .filter(c => !c.isUploader && c.likeCount >= 3)
+    .filter(c => !popularTracklistComments.includes(c)) // Avoid duplicates
     .sort((a, b) => b.likeCount - a.likeCount)
     .slice(0, 15);
 
@@ -221,10 +249,6 @@ export function buildTracklistContent(data: YouTubeVideoData): string {
       parts.push(`[${c.likeCount} likes] ${c.text}`);
     });
   }
-
-  // Regex patterns to detect timestamps (common in tracklists)
-  // Matches formats like: 0:00, 00:00, 1:23:45, 16:08, etc.
-  const timestampPattern = /\b\d{1,2}:\d{2}(?::\d{2})?\b/;
 
   // Add comments containing tracklist keywords or timestamp patterns
   const tracklistKeywords = [
