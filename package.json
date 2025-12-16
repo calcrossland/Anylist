@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@mendable/firecrawl-js": "^4.8.0",
+    "@vercel/analytics": "^1.6.1",
     "@vercel/kv": "^3.0.0",
     "cheerio": "^1.1.2",
     "framer-motion": "^12.23.24",
