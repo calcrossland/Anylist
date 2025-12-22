@@ -326,10 +326,10 @@ export default function TermsAndConditions() {
                 <p>
                   If you have any questions about these Terms, please contact us at{' '}
                   <a
-                    href="mailto:hello@makelist.app"
+                    href="mailto:makelist.co@gmail.com"
                     className="text-[#1ed75f] hover:underline"
                   >
-                    hello@makelist.app
+                    makelist.co@gmail.com
                   </a>
                   .
                 </p>

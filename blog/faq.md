@@ -33,8 +33,6 @@ makelist.co works with any website that contains a tracklist in text form. It wo
 - Festival lineup pages
 - YouTube video descriptions
 
-See the [supported sites](/supported-sites) page for more examples.
-
 ### Do I need to create an account?
 
 No. makelist.co doesn't require you to create an account. You just need to connect your existing Spotify account when you're ready to create a playlist.
@@ -153,4 +151,4 @@ If you see an error, try:
 
 ## Still have questions?
 
-Get in touch at [PLACEHOLDER_EMAIL] and I'll help you out.
+Get in touch at [makelist.co@gmail.com](mailto:makelist.co@gmail.com) and I'll help you out.

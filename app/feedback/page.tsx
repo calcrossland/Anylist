@@ -12,6 +12,13 @@ import MobileMenu from '../../components/MobileMenu';
 export default function FeedbackPage() {
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    message: '',
+  });
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
 
   // Prevent body scroll when menu is open
   useEffect(() => {
@@ -35,6 +42,41 @@ export default function FeedbackPage() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [menuOpen]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus('loading');
+    setErrorMessage('');
+
+    try {
+      const response = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to send feedback');
+      }
+
+      setStatus('success');
+      setFormData({ name: '', email: '', message: '' });
+    } catch (error) {
+      setStatus('error');
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to send feedback');
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData(prev => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
+  };
 
   return (
     <div className="min-h-screen bg-[#0c0c0c] flex flex-col items-center p-4 md:p-6 relative overflow-hidden">
@@ -134,24 +176,106 @@ export default function FeedbackPage() {
         </motion.nav>
 
         {/* Main content */}
-        <main className="flex-1 flex flex-col items-center justify-center w-full max-w-md relative z-10">
+        <main className="flex-1 flex flex-col items-center justify-center w-full max-w-md relative z-10 py-8">
           <motion.div
-            className="text-center"
+            className="w-full"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3, duration: 0.6 }}
           >
-            <h1 className="text-white text-4xl font-normal mb-4">Feedback</h1>
-            <p className="text-white/70 text-lg mb-8">
+            <h1 className="text-white text-4xl font-normal mb-4 text-center">Feedback</h1>
+            <p className="text-white/70 text-lg mb-8 text-center">
               We&apos;d love to hear from you! Send us your thoughts, suggestions, or bug reports.
             </p>
-            <a
-              href="mailto:hello@makelist.app"
-              className="inline-block bg-[#1ed75f] text-black font-medium text-base px-6 py-3 rounded-full hover:bg-[#1bc954] transition-colors mb-6"
-            >
-              Email us
-            </a>
-            <div className="mt-4">
+
+            {status === 'success' ? (
+              <motion.div
+                className="backdrop-blur-xl bg-white/5 rounded-[20px] border border-[#1ed75f]/50 p-6 text-center"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+              >
+                <div className="text-[#1ed75f] text-5xl mb-4">&#10003;</div>
+                <h2 className="text-white text-xl font-medium mb-2">Thank you!</h2>
+                <p className="text-white/70 mb-4">Your feedback has been sent successfully.</p>
+                <button
+                  type="button"
+                  onClick={() => setStatus('idle')}
+                  className="text-[#1ed75f] hover:text-[#1bc954] transition-colors"
+                >
+                  Send another message
+                </button>
+              </motion.div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label htmlFor="name" className="block text-white/70 text-sm mb-2">
+                    Name
+                  </label>
+                  <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-[#1ed75f] transition-colors"
+                    placeholder="Your name"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="email" className="block text-white/70 text-sm mb-2">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-[#1ed75f] transition-colors"
+                    placeholder="your@email.com"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="message" className="block text-white/70 text-sm mb-2">
+                    Message
+                  </label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    value={formData.message}
+                    onChange={handleChange}
+                    required
+                    rows={5}
+                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-[#1ed75f] transition-colors resize-none"
+                    placeholder="Your feedback, suggestions, or bug reports..."
+                  />
+                </div>
+
+                {status === 'error' && (
+                  <motion.div
+                    className="text-red-400 text-sm p-3 bg-red-400/10 rounded-xl border border-red-400/20"
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                  >
+                    {errorMessage}
+                  </motion.div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={status === 'loading'}
+                  className="w-full bg-[#1ed75f] text-black font-medium text-base px-6 py-3 rounded-full hover:bg-[#1bc954] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {status === 'loading' ? 'Sending...' : 'Send Feedback'}
+                </button>
+              </form>
+            )}
+
+            <div className="mt-6 text-center">
               <Link
                 href="/"
                 className="text-[#1ed75f] hover:text-[#1bc954] transition-colors text-base"
