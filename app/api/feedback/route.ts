@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
     // Send email using Resend
     const { error } = await resend.emails.send({
-      from: 'Makelist Feedback <onboarding@resend.dev>',
+      from: 'Makelist Feedback <hello@makelist.co>',
       to: 'makelist.co@gmail.com',
       replyTo: email,
       subject: `Makelist Feedback from ${name}`,
