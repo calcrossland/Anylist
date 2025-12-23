@@ -11,9 +11,30 @@ import URLInput from '../components/URLInput';
 
 // Lazy-load heavy components to improve LCP/FCP
 // AnimatedBackground: Expensive blur filter, defer until after main content paints
+// Static fallback shows immediately while animated version loads
 const AnimatedBackground = dynamic(
   () => import('../components/AnimatedBackground'),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="fixed inset-0 w-screen h-screen overflow-hidden pointer-events-none">
+        {/* Static black background */}
+        <div className="absolute inset-0 bg-black" />
+        {/* Static green glow - no animation, no expensive blur */}
+        <div
+          className="absolute left-1/2 -translate-x-1/2 rounded-full"
+          style={{
+            top: '600px',
+            width: '1480px',
+            height: '1480px',
+            background: 'radial-gradient(circle, #1ED75F 0%, #1ED75F 81%, #A8FFC7 100%)',
+            filter: 'blur(200px)',
+            opacity: 0.5,
+          }}
+        />
+      </div>
+    ),
+  }
 );
 
 // LoadingState: Only shown during extraction, not needed on initial load
