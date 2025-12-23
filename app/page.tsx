@@ -4,13 +4,35 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { signIn, signOut, useSession } from 'next-auth/react';
 import { useCallback, useEffect, useState } from 'react';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 
-import AnimatedBackground from '../components/AnimatedBackground';
-import LoadingState from '../components/LoadingState';
 import MenuIcon from '../components/MenuIcon';
-import MobileMenu from '../components/MobileMenu';
-import PlaylistResults from '../components/PlaylistResults';
 import URLInput from '../components/URLInput';
+
+// Lazy-load heavy components to improve LCP/FCP
+// AnimatedBackground: Expensive blur filter, defer until after main content paints
+const AnimatedBackground = dynamic(
+  () => import('../components/AnimatedBackground'),
+  { ssr: false }
+);
+
+// LoadingState: Only shown during extraction, not needed on initial load
+const LoadingState = dynamic(
+  () => import('../components/LoadingState'),
+  { ssr: false }
+);
+
+// MobileMenu: Only used on mobile when hamburger is clicked
+const MobileMenu = dynamic(
+  () => import('../components/MobileMenu'),
+  { ssr: false }
+);
+
+// PlaylistResults: Only shown after tracks are extracted
+const PlaylistResults = dynamic(
+  () => import('../components/PlaylistResults'),
+  { ssr: false }
+);
 
 // Error response type from API
 interface ApiError {
@@ -344,6 +366,7 @@ export default function Home() {
               width={151}
               height={40}
               className="h-10 w-auto"
+              priority
             />
           </button>
           <motion.div
@@ -376,6 +399,7 @@ export default function Home() {
               width={151}
               height={40}
               className="h-8 w-auto"
+              priority
             />
           </button>
           <motion.div
@@ -429,6 +453,7 @@ export default function Home() {
                   width={111}
                   height={70}
                   className="h-[70px] w-auto"
+                  priority
                 />
               </div>
             </div>
@@ -444,6 +469,7 @@ export default function Home() {
                 width={48}
                 height={48}
                 className="w-12 h-12"
+                priority
               />
               <span className="text-white text-5xl font-normal">playlist</span>
             </div>
@@ -466,6 +492,7 @@ export default function Home() {
                 width={111}
                 height={70}
                 className="h-[70px] w-auto"
+                priority
               />
             </div>
             <span className="text-white text-5xl font-normal whitespace-nowrap">
@@ -477,6 +504,7 @@ export default function Home() {
               width={48}
               height={48}
               className="w-12 h-12"
+              priority
             />
             <span className="text-white text-5xl font-normal whitespace-nowrap">
               playlist

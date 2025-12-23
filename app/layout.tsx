@@ -8,7 +8,8 @@ import { Providers } from "./providers";
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "600"], // Reduced from 5 weights to 2 for faster FCP
+  display: "swap", // Show fallback font immediately, swap when loaded
 });
 
 export const metadata: Metadata = {
