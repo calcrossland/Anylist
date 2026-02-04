@@ -319,3 +319,152 @@ export function buildTracklistContent(data: YouTubeVideoData): string {
 export function isYouTubeApiConfigured(): boolean {
   return Boolean(process.env.YOUTUBE_API_KEY);
 }
+
+// Playlist-related interfaces and functions
+
+export interface YouTubePlaylistItem {
+  position: number;
+  videoId: string;
+  title: string;
+  channelTitle: string;
+}
+
+export interface YouTubePlaylistData {
+  playlistTitle: string;
+  playlistDescription: string;
+  channelTitle: string;
+  items: YouTubePlaylistItem[];
+  totalResults: number;
+}
+
+/**
+ * Fetches all items from a YouTube playlist using the YouTube Data API
+ */
+export async function fetchYouTubePlaylistData(
+  playlistId: string
+): Promise<YouTubePlaylistData> {
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  const log = logger.child({ playlistId, handler: 'youtube-playlist' });
+
+  if (!apiKey) {
+    throw new Error('YouTube API key not configured');
+  }
+
+  log.info('Fetching YouTube playlist data');
+
+  // Fetch playlist metadata
+  const playlistResponse = await fetch(
+    `https://www.googleapis.com/youtube/v3/playlists?` +
+      `part=snippet&id=${playlistId}&key=${apiKey}`,
+    { next: { revalidate: 3600 } }
+  );
+
+  if (!playlistResponse.ok) {
+    const errorData = (await playlistResponse.json()) as YouTubeApiError;
+    if (errorData.error?.code === 403) {
+      throw new Error('YouTube API quota exceeded or access denied');
+    }
+    if (errorData.error?.code === 404) {
+      throw new Error('Playlist not found. It may be private or deleted.');
+    }
+    log.error('YouTube API playlist fetch failed', { errorData });
+    throw new Error('Failed to fetch playlist from YouTube');
+  }
+
+  const playlistData = await playlistResponse.json();
+  const playlistSnippet = playlistData.items?.[0]?.snippet;
+
+  if (!playlistSnippet) {
+    throw new Error('Playlist not found. It may be private or deleted.');
+  }
+
+  // Fetch all playlist items with pagination
+  const items: YouTubePlaylistItem[] = [];
+  let pageToken: string | undefined;
+  let totalResults = 0;
+
+  do {
+    const itemsUrl = new URL(
+      'https://www.googleapis.com/youtube/v3/playlistItems'
+    );
+    itemsUrl.searchParams.set('part', 'snippet,contentDetails');
+    itemsUrl.searchParams.set('playlistId', playlistId);
+    itemsUrl.searchParams.set('maxResults', '50');
+    itemsUrl.searchParams.set('key', apiKey);
+    if (pageToken) {
+      itemsUrl.searchParams.set('pageToken', pageToken);
+    }
+
+    const itemsResponse = await fetch(itemsUrl.toString(), {
+      next: { revalidate: 3600 },
+    });
+
+    if (!itemsResponse.ok) {
+      const errorData = (await itemsResponse.json()) as YouTubeApiError;
+      if (errorData.error?.code === 403) {
+        throw new Error('YouTube API quota exceeded or access denied');
+      }
+      log.error('YouTube API playlist items fetch failed', { errorData });
+      throw new Error('Failed to fetch playlist items from YouTube');
+    }
+
+    const itemsData = await itemsResponse.json();
+    totalResults = itemsData.pageInfo?.totalResults || 0;
+
+    for (const item of itemsData.items || []) {
+      const snippet = item.snippet;
+      // Skip deleted/private videos
+      if (snippet.title === 'Deleted video' || snippet.title === 'Private video') {
+        continue;
+      }
+      items.push({
+        position: snippet.position + 1, // Convert 0-indexed to 1-indexed
+        videoId: snippet.resourceId?.videoId || item.contentDetails?.videoId,
+        title: snippet.title,
+        channelTitle: snippet.videoOwnerChannelTitle || snippet.channelTitle,
+      });
+    }
+
+    pageToken = itemsData.nextPageToken;
+    log.debug('Fetched playlist page', {
+      itemsCount: items.length,
+      totalResults,
+      hasMore: Boolean(pageToken),
+    });
+  } while (pageToken);
+
+  return {
+    playlistTitle: playlistSnippet.title,
+    playlistDescription: playlistSnippet.description || '',
+    channelTitle: playlistSnippet.channelTitle,
+    items,
+    totalResults,
+  };
+}
+
+/**
+ * Builds tracklist content from playlist items for AI extraction
+ */
+export function buildPlaylistTracklistContent(
+  data: YouTubePlaylistData
+): string {
+  const parts: string[] = [];
+
+  parts.push(`=== PLAYLIST: ${data.playlistTitle} ===`);
+  parts.push(`Created by: ${data.channelTitle}`);
+  if (data.playlistDescription) {
+    parts.push(`Description: ${data.playlistDescription}`);
+  }
+  parts.push(`Total tracks: ${data.items.length}`);
+
+  parts.push('\n=== TRACKLIST ===');
+
+  for (const item of data.items) {
+    // YouTube Music video titles often follow "Artist - Track" format
+    // Include channel name as potential artist info
+    const line = `${item.position}. ${item.title} | Channel: ${item.channelTitle}`;
+    parts.push(line);
+  }
+
+  return parts.join('\n');
+}

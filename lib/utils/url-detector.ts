@@ -6,6 +6,7 @@
 export interface URLInfo {
   platform: 'youtube' | 'soundcloud' | 'generic';
   videoId?: string;
+  playlistId?: string;
   originalUrl: string;
 }
 
@@ -13,7 +14,26 @@ export interface URLInfo {
  * Detects the platform and extracts video IDs from URLs
  */
 export function detectPlatform(url: string): URLInfo {
-  // YouTube URL patterns
+  // YouTube playlist URL patterns (check before video patterns)
+  const youtubePlaylistPatterns = [
+    // Standard playlist: youtube.com/playlist?list=PLAYLIST_ID
+    /(?:youtube\.com\/playlist\?list=)([a-zA-Z0-9_-]+)/,
+    // Music playlist: music.youtube.com/playlist?list=PLAYLIST_ID
+    /(?:music\.youtube\.com\/playlist\?list=)([a-zA-Z0-9_-]+)/,
+  ];
+
+  for (const pattern of youtubePlaylistPatterns) {
+    const match = url.match(pattern);
+    if (match) {
+      return {
+        platform: 'youtube',
+        playlistId: match[1],
+        originalUrl: url,
+      };
+    }
+  }
+
+  // YouTube video URL patterns
   const youtubePatterns = [
     // Standard watch URLs: youtube.com/watch?v=VIDEO_ID
     /(?:youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
@@ -75,4 +95,21 @@ export function isYouTubeUrl(url: string): boolean {
 export function extractYouTubeVideoId(url: string): string | null {
   const info = detectPlatform(url);
   return info.platform === 'youtube' ? (info.videoId ?? null) : null;
+}
+
+/**
+ * Checks if a URL is a YouTube playlist URL
+ */
+export function isYouTubePlaylistUrl(url: string): boolean {
+  const info = detectPlatform(url);
+  return info.platform === 'youtube' && Boolean(info.playlistId);
+}
+
+/**
+ * Extracts YouTube playlist ID from a URL
+ * Returns null if not a valid YouTube playlist URL
+ */
+export function extractYouTubePlaylistId(url: string): string | null {
+  const info = detectPlatform(url);
+  return info.platform === 'youtube' ? (info.playlistId ?? null) : null;
 }

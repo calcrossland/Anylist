@@ -21,6 +21,8 @@ import {
   fetchYouTubeData,
   buildTracklistContent,
   isYouTubeApiConfigured,
+  fetchYouTubePlaylistData,
+  buildPlaylistTracklistContent,
 } from '@/lib/handlers/youtube';
 import { getPlatformConfig } from '@/lib/handlers/platform-router';
 import { ScrapingError } from '@/lib/handlers/scraper';
@@ -81,8 +83,46 @@ async function extractContent(
     strategy: platform.strategy,
   });
 
-  // Strategy: youtube-api - handle separately (unchanged)
+  // Strategy: youtube-api - handle separately
   if (platform.strategy === 'youtube-api') {
+    // Handle YouTube playlists
+    if (urlInfo.playlistId && isYouTubeApiConfigured()) {
+      log.info('Using YouTube API for playlist extraction', {
+        playlistId: urlInfo.playlistId,
+      });
+
+      try {
+        const playlistData = await fetchYouTubePlaylistData(urlInfo.playlistId);
+        return {
+          textContent: buildPlaylistTracklistContent(playlistData),
+          pageTitle: playlistData.playlistTitle,
+          method: 'youtube-api',
+          tracklistSignalDetected: true,
+          stagesAttempted: ['youtube-api'],
+        };
+      } catch (playlistError) {
+        log.warn('YouTube playlist API failed', {
+          error:
+            playlistError instanceof Error
+              ? playlistError.message
+              : 'Unknown error',
+        });
+        // For private playlists, throw a clear error
+        if (
+          playlistError instanceof Error &&
+          playlistError.message.includes('private')
+        ) {
+          throw new ScrapingError(
+            'This playlist is private. Please make it public or unlisted.',
+            'E001',
+            false
+          );
+        }
+        throw playlistError;
+      }
+    }
+
+    // Handle YouTube videos
     if (urlInfo.videoId && isYouTubeApiConfigured()) {
       log.info('Using YouTube API for extraction', { videoId: urlInfo.videoId });
 
@@ -92,7 +132,7 @@ async function extractContent(
           textContent: buildTracklistContent(youtubeData),
           pageTitle: youtubeData.title,
           method: 'youtube-api',
-          tracklistSignalDetected: true, // YouTube always has tracklist
+          tracklistSignalDetected: true,
           stagesAttempted: ['youtube-api'],
         };
       } catch (youtubeError) {
