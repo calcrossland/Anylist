@@ -19,6 +19,7 @@ import { extractWithCheerio, isContentSufficient } from './cheerio-scraper';
 import {
   extractWithFirecrawlExtended,
   extractWithFirecrawlInteractive,
+  extractWithFirecrawlScroll,
   isFirecrawlConfigured,
 } from './firecrawl-scraper';
 import { extractFromEmbeddedData } from './embedded-data-extractor';
@@ -79,6 +80,25 @@ export async function orchestrateExtraction(
 
     // Go straight to Firecrawl Extended (Stage 3)
     return await runFirecrawlOnlyStrategy(url, log, stagesAttempted);
+  }
+
+  if (platform.strategy === 'firecrawl-scroll') {
+    log.info('Platform requires scroll-based extraction', {
+      platform: platform.name,
+      strategy: platform.strategy,
+    });
+
+    // Check if Firecrawl is available
+    if (!isFirecrawlConfigured()) {
+      throw new ScrapingError(
+        'Firecrawl required but not configured',
+        'E012',
+        false
+      );
+    }
+
+    // Use scroll extraction for infinite scroll pages (YouTube Music playlists)
+    return await runFirecrawlScrollStrategy(url, log, stagesAttempted);
   }
 
   // Stage 1: Cheerio Basic
@@ -409,6 +429,93 @@ async function runFirecrawlOnlyStrategy(
   throw new ScrapingError(
     'Firecrawl extraction failed',
     tracklistSignal.detected ? 'E013' : 'E012',
+    false
+  );
+}
+
+/**
+ * Firecrawl scroll strategy for infinite scroll pages (YouTube Music playlists)
+ * Uses JavaScript-based scrolling to load all content before extraction
+ */
+async function runFirecrawlScrollStrategy(
+  url: string,
+  log: ReturnType<typeof logger.child>,
+  stagesAttempted: string[]
+): Promise<OrchestrationResult> {
+  // Playlists always have tracks - set high confidence signal
+  const tracklistSignal: TracklistSignal = {
+    detected: true,
+    confidence: 'high',
+    indicators: ['youtube-music-playlist'],
+  };
+
+  // Run scroll extraction
+  const scrollResult = await runStage('firecrawl-scroll', stagesAttempted, async () => {
+    try {
+      const result = await extractWithFirecrawlScroll(url, log);
+
+      // Check if we got content
+      if (result.textContent && result.textContent.length > 100) {
+        return { success: true, result };
+      }
+
+      return { success: false, result };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  });
+
+  if (scrollResult.success && scrollResult.result) {
+    return {
+      ...scrollResult.result,
+      tracklistSignalDetected: tracklistSignal.detected,
+      stagesAttempted,
+    };
+  }
+
+  // If scroll failed, try interactive as fallback (clicking might reveal content)
+  log.info('Scroll extraction did not succeed, trying interactive fallback');
+
+  const interactiveResult = await runStage('firecrawl-interactive', stagesAttempted, async () => {
+    try {
+      const result = await extractWithFirecrawlInteractive(url, log);
+
+      if (result.textContent && result.textContent.length > 100) {
+        return { success: true, result };
+      }
+
+      return { success: false, result };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
+  });
+
+  if (interactiveResult.success && interactiveResult.result) {
+    return {
+      ...interactiveResult.result,
+      tracklistSignalDetected: tracklistSignal.detected,
+      stagesAttempted,
+    };
+  }
+
+  // Return whatever we got from scroll, or throw
+  if (scrollResult.result) {
+    return {
+      ...scrollResult.result,
+      tracklistSignalDetected: tracklistSignal.detected,
+      stagesAttempted,
+    };
+  }
+
+  throw new ScrapingError(
+    'Scroll extraction failed for YouTube Music playlist',
+    'E012',
     false
   );
 }

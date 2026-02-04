@@ -11,6 +11,7 @@ export type ScrapingMethod =
   | 'firecrawl'
   | 'firecrawl-extended'
   | 'firecrawl-interactive'
+  | 'firecrawl-scroll'
   | 'embedded-data'
   | 'youtube-api';
 
@@ -28,6 +29,7 @@ export type ScrapingStrategy =
   | 'youtube-api'
   | 'cheerio-first'
   | 'firecrawl-only'
+  | 'firecrawl-scroll'
   | 'cheerio-only';
 
 export interface PlatformConfig {

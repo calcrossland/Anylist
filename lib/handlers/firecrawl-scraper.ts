@@ -169,6 +169,188 @@ export async function extractWithFirecrawlInteractive(
 }
 
 /**
+ * Extract content using scroll actions for infinite scroll pages
+ * Specifically designed for YouTube Music playlists and similar SPAs
+ *
+ * Uses JavaScript-based scrolling to load all content before extraction.
+ * Scrolls until track count stabilizes (3 consecutive checks with no new content).
+ */
+export async function extractWithFirecrawlScroll(
+  url: string,
+  log: ReturnType<typeof logger.child>,
+  options?: {
+    maxIterations?: number; // Default: 50
+    scrollPauseMs?: number; // Default: 1500
+    stableThreshold?: number; // Default: 3 (rounds with no new content before stopping)
+  }
+): Promise<ScrapingResult> {
+  const maxIterations = options?.maxIterations ?? 50;
+  const scrollPauseMs = options?.scrollPauseMs ?? 1500;
+  const stableThreshold = options?.stableThreshold ?? 3;
+
+  log.debug('Starting Firecrawl scroll extraction', {
+    url,
+    maxIterations,
+    scrollPauseMs,
+    stableThreshold,
+  });
+
+  if (!isFirecrawlConfigured()) {
+    throw new ScrapingError(
+      'Firecrawl API key not configured. Add FIRECRAWL_API_KEY to environment variables.',
+      'E011',
+      false
+    );
+  }
+
+  try {
+    const client = getFirecrawlClient();
+
+    // JavaScript that scrolls to bottom repeatedly until no new content loads
+    // Works for YouTube Music playlists and other infinite scroll pages
+    const infiniteScrollScript = `
+      (async function() {
+        const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Track selectors for YouTube Music playlists
+        // Primary: individual track items, Fallback: any list item or row element
+        const trackSelectors = [
+          'ytmusic-responsive-list-item-renderer',
+          'ytmusic-playlist-shelf-renderer .style-scope',
+          '[class*="playlist"] [class*="item"]',
+          '[class*="track"]',
+          'tr[class*="track"]',
+          'li[class*="track"]',
+        ];
+
+        function countTracks() {
+          for (const selector of trackSelectors) {
+            const elements = document.querySelectorAll(selector);
+            if (elements.length > 0) {
+              return elements.length;
+            }
+          }
+          // Fallback: count any substantial list items
+          return document.querySelectorAll('ytmusic-responsive-list-item-renderer, [role="row"]').length;
+        }
+
+        let previousCount = countTracks();
+        let stableRounds = 0;
+        const maxStable = ${stableThreshold};
+        const maxIterations = ${maxIterations};
+        const scrollPause = ${scrollPauseMs};
+
+        for (let i = 0; i < maxIterations; i++) {
+          // Scroll to the bottom of the page
+          window.scrollTo(0, document.body.scrollHeight);
+
+          // Wait for new content to load
+          await delay(scrollPause);
+
+          // Count current tracks
+          const currentCount = countTracks();
+
+          if (currentCount === previousCount) {
+            stableRounds++;
+            if (stableRounds >= maxStable) {
+              // No new content for multiple rounds, we're done
+              break;
+            }
+          } else {
+            // New content loaded, reset stability counter
+            stableRounds = 0;
+          }
+
+          previousCount = currentCount;
+        }
+
+        return {
+          trackCount: previousCount,
+          scrollIterations: ${maxIterations} - stableRounds,
+          completed: stableRounds >= maxStable,
+        };
+      })();
+    `;
+
+    // Build actions: initial wait, scroll script, final wait
+    const actions: Array<
+      | { type: 'wait'; milliseconds: number }
+      | { type: 'executeJavascript'; script: string }
+    > = [
+      // Wait for initial page load
+      { type: 'wait', milliseconds: 3000 },
+      // Execute scroll script to load all content
+      { type: 'executeJavascript', script: infiniteScrollScript },
+      // Final wait for content to stabilize
+      { type: 'wait', milliseconds: 2000 },
+    ];
+
+    const result = await client.scrapeUrl(url, {
+      formats: ['markdown'],
+      waitFor: 3000,
+      timeout: 60000, // Max timeout for scroll-heavy pages
+      actions,
+    });
+
+    // V1 API returns {success, error, ...} instead of throwing
+    if (!result.success) {
+      log.warn('Firecrawl scroll returned failure', {
+        error: result.error,
+        url,
+      });
+      throw new ScrapingError(
+        result.error || 'Firecrawl scroll scrape failed',
+        'E012',
+        true
+      );
+    }
+
+    const textContent = result.markdown || '';
+    const pageTitle = result.metadata?.title || 'YouTube Music Playlist';
+
+    // Log JavaScript execution result if available
+    const actionsResult = result.actions as {
+      javascriptReturns?: Array<{ type: string; value: unknown }>;
+    } | undefined;
+    const jsResult = actionsResult?.javascriptReturns?.[0]?.value as {
+      trackCount?: number;
+      scrollIterations?: number;
+      completed?: boolean;
+    } | undefined;
+
+    if (jsResult) {
+      log.info('Scroll extraction results', {
+        trackCount: jsResult.trackCount,
+        scrollIterations: jsResult.scrollIterations,
+        completed: jsResult.completed,
+      });
+    }
+
+    if (!textContent) {
+      throw new ScrapingError(
+        'Firecrawl scroll returned empty content',
+        'E012',
+        true
+      );
+    }
+
+    log.debug('Firecrawl scroll extraction complete', {
+      contentLength: textContent.length,
+      pageTitle,
+      trackCount: jsResult?.trackCount,
+    });
+
+    return {
+      textContent,
+      pageTitle,
+      method: 'firecrawl-scroll',
+    };
+  } catch (error) {
+    return handleFirecrawlError(error, log);
+  }
+}
+
+/**
  * Internal extraction function with configurable options
  */
 async function extractWithFirecrawlInternal(

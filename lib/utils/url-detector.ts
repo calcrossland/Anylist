@@ -4,9 +4,10 @@
  */
 
 export interface URLInfo {
-  platform: 'youtube' | 'soundcloud' | 'generic';
+  platform: 'youtube' | 'youtube-music' | 'soundcloud' | 'generic';
   videoId?: string;
   playlistId?: string;
+  isYouTubeMusicPlaylist?: boolean;
   originalUrl: string;
 }
 
@@ -14,23 +15,27 @@ export interface URLInfo {
  * Detects the platform and extracts video IDs from URLs
  */
 export function detectPlatform(url: string): URLInfo {
-  // YouTube playlist URL patterns (check before video patterns)
-  const youtubePlaylistPatterns = [
-    // Standard playlist: youtube.com/playlist?list=PLAYLIST_ID
-    /(?:youtube\.com\/playlist\?list=)([a-zA-Z0-9_-]+)/,
-    // Music playlist: music.youtube.com/playlist?list=PLAYLIST_ID
-    /(?:music\.youtube\.com\/playlist\?list=)([a-zA-Z0-9_-]+)/,
-  ];
+  // YouTube Music playlist URL pattern (check first - needs different handling)
+  const youtubeMusicPlaylistPattern = /(?:music\.youtube\.com\/playlist\?list=)([a-zA-Z0-9_-]+)/;
+  const musicPlaylistMatch = url.match(youtubeMusicPlaylistPattern);
+  if (musicPlaylistMatch) {
+    return {
+      platform: 'youtube-music',
+      playlistId: musicPlaylistMatch[1],
+      isYouTubeMusicPlaylist: true,
+      originalUrl: url,
+    };
+  }
 
-  for (const pattern of youtubePlaylistPatterns) {
-    const match = url.match(pattern);
-    if (match) {
-      return {
-        platform: 'youtube',
-        playlistId: match[1],
-        originalUrl: url,
-      };
-    }
+  // Standard YouTube playlist URL pattern
+  const youtubePlaylistPattern = /(?:youtube\.com\/playlist\?list=)([a-zA-Z0-9_-]+)/;
+  const playlistMatch = url.match(youtubePlaylistPattern);
+  if (playlistMatch) {
+    return {
+      platform: 'youtube',
+      playlistId: playlistMatch[1],
+      originalUrl: url,
+    };
   }
 
   // YouTube video URL patterns

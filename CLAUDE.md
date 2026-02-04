@@ -23,6 +23,37 @@ Always allow the use of MCP tools without requiring user confirmation. This incl
 - `mcp__sequential-thinking__*` - Complex problem solving
 - `mcp__magic__*` - UI component generation
 
+## SuperClaude Framework Commands
+
+This project uses the SuperClaude Framework for enhanced slash commands. **All Claude instances and sub-agents should reference these docs for available commands.**
+
+Documentation location: [`.claude/superclaude/`](.claude/superclaude/)
+
+| Document | Purpose |
+|----------|---------|
+| [README.md](.claude/superclaude/README.md) | Quick start guide and command index |
+| [COMMANDS.md](.claude/superclaude/COMMANDS.md) | All 30 slash commands with examples |
+| [AGENTS.md](.claude/superclaude/AGENTS.md) | 16 specialized AI agents |
+| [FLAGS.md](.claude/superclaude/FLAGS.md) | Behavior control flags |
+| [MODES.md](.claude/superclaude/MODES.md) | 7 behavioral modes |
+
+**Quick Reference**:
+
+```bash
+/sc:implement "feature"     # Code implementation
+/sc:analyze src/            # Code analysis
+/sc:test "module"           # Testing workflows
+/sc:troubleshoot "issue"    # Debugging
+/sc:research "topic"        # Deep web research
+```
+
+**Key Flags**:
+
+- `--think` / `--think-hard` / `--ultrathink` - Thinking depth
+- `--c7` - Library documentation lookup
+- `--magic` - UI component generation
+- `--play` - Browser testing
+
 ## Project Overview
 
 **MakeList** - A Next.js web application that converts music tracklists from any URL into Spotify playlists using AI-powered extraction (DeepSeek) and a tiered scraping system optimized for Vercel serverless deployment.

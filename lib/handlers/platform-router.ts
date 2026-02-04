@@ -22,8 +22,8 @@ const PLATFORM_CONFIGS: Record<string, PlatformConfig> = {
   'youtu.be': { strategy: 'youtube-api', name: 'YouTube' },
   'www.youtube.com': { strategy: 'youtube-api', name: 'YouTube' },
   'm.youtube.com': { strategy: 'youtube-api', name: 'YouTube' },
-  'music.youtube.com': { strategy: 'youtube-api', name: 'YouTube Music' },
-  'www.music.youtube.com': { strategy: 'youtube-api', name: 'YouTube Music' },
+  'music.youtube.com': { strategy: 'firecrawl-scroll', name: 'YouTube Music' },
+  'www.music.youtube.com': { strategy: 'firecrawl-scroll', name: 'YouTube Music' },
 
   // Heavy JS SPAs - Need Firecrawl
   'bbc.co.uk': { strategy: 'firecrawl-only', name: 'BBC Sounds' },
